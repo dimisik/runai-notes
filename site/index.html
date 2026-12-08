@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How Run:ai runs</title>
-<meta name="claude:search" content="An illustrated explainer of how the open-source NVIDIA Run:ai platform works on Kubernetes, drawn from its source code. Under the menu, cards lead to deep dives on Prometheus, the GPU Operator and Knative and to an inventory of every component. A large architecture schematic shows the control plane and the cluster side, the services in each, and the four links the cluster opens to the control plane. Sequence drawings walk through a cluster joining, the life of a workload and projects becoming KAI scheduler queues, followed by tables of Helm charts and namespaces to explore in k9s.">
+<meta name="claude:search" content="An illustrated explainer of how the open-source NVIDIA Run:ai platform works on Kubernetes, drawn from its source code. Under the menu, cards lead to deep dives on Prometheus, the GPU Operator and Knative and to an inventory of every component. A large architecture schematic shows the control plane and the cluster side, the services in each, and the five cluster components that open connections to the control plane. Sequence drawings walk through a cluster joining, the life of a workload and projects becoming KAI scheduler queues, followed by tables of Helm charts and namespaces to explore in k9s.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -105,12 +105,12 @@ footer{color:var(--mut);font-size:14px}
 <header class="band top">
 <div class="wrap">
 <h1>How Run:ai runs</h1>
-<p class="lead">Two Helm releases. The control plane holds the intent: who may use which GPUs, how much, and what should run. The cluster side pulls that intent in, runs it through the KAI scheduler, and pushes live state back. The four links between them are all opened from the cluster side.</p>
+<p class="lead">Two Helm releases. The control plane holds the intent: who may use which GPUs, how much, and what should run. The cluster side pulls that intent in, runs it through the KAI scheduler, and pushes live state back. Every connection between them is opened from the cluster side.</p>
 <div class="figs">
 <div><b>2</b><span>Helm releases: runai-backend and runai-cluster</span></div>
 <div><b>~25</b><span>control-plane services behind one URL</span></div>
-<div><b>~35</b><span>components the cluster operator runs</span></div>
-<div><b>4</b><span>links to the control plane, each opened by the cluster</span></div>
+<div><b>18</b><span>workloads the cluster operator can run: 17 Deployments and a Prometheus</span></div>
+<div><b>5</b><span>cluster components that open connections to the control plane</span></div>
 </div>
 </div>
 </header>
@@ -139,7 +139,7 @@ footer{color:var(--mut);font-size:14px}
 <p class="hint">The drawing is wide: scroll it sideways.</p>
 <figure>
 <div class="scroll">
-<svg class="arch" viewBox="0 0 1240 860" role="img" aria-label="Architecture: users reach the control plane through ingress-nginx and Traefik; the control plane's services store state in PostgreSQL, NATS and Thanos; in the cluster, the operator runs the agent, cluster-sync and other components; the agent pulls desired state, cluster-sync pushes live state, a helm hook trades a bootstrap token for config, and Prometheus remote-writes metrics, all over HTTPS opened by the cluster; workloads become WorkloadRunner resources, then pods that the KAI scheduler binds to GPU nodes.">
+<svg class="arch" viewBox="0 0 1240 860" role="img" aria-label="Architecture: users reach the control plane through ingress-nginx and Traefik; the control plane's services store state in PostgreSQL, NATS and Thanos; in the cluster, the operator runs the agent, cluster-sync and other components; the agent pulls desired state, cluster-sync pushes live state, a helm hook trades a bootstrap token for config, Prometheus remote-writes metrics, and cluster-api checks users' tokens and access, all over HTTPS opened by the cluster; workloads become WorkloadRunner resources, then pods that the KAI scheduler binds to GPU nodes.">
 <defs>
 <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk"/></marker>
 <marker id="ao1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mko"/></marker>
@@ -204,9 +204,9 @@ footer{color:var(--mut);font-size:14px}
 <text class="bs" x="228" y="418">policy-service</text>
 <rect class="bx" x="428" y="334" width="196" height="110" rx="8"/>
 <text class="bt" x="440" y="360">Workloads</text>
-<text class="bs" x="440" y="382">workloads-manager</text>
-<text class="bs" x="440" y="400">builds the k8s manifest</text>
-<text class="bs" x="440" y="418">workloads (the record)</text>
+<text class="bs" x="440" y="382">workloads: builds manifests</text>
+<text class="bs" x="440" y="400">workloads-manager: applies</text>
+<text class="bs" x="440" y="418">policy, serves the agent</text>
 
 <rect class="bx" x="216" y="460" width="196" height="110" rx="8"/>
 <text class="bt" x="228" y="486">Assets &amp; data</text>
@@ -233,16 +233,18 @@ footer{color:var(--mut);font-size:14px}
 
 <rect class="bx dash" x="216" y="700" width="408" height="130" rx="8"/>
 <text class="bt" x="232" y="728">What this chart installs</text>
-<text class="bs" x="232" y="752">control-plane-chart: ~25 Go services + React UI</text>
+<text class="bs" x="232" y="752">control-plane-chart: ~25 Go services + Vue UI</text>
 <text class="bs" x="232" y="772">subcharts: postgresql · keycloakx · nats · thanos</text>
 <text class="bs" x="232" y="792">one ingress, Traefik routes every API by path</text>
 <text class="bs" x="232" y="812">hook Jobs generate passwords, run DB migrations</text>
 
+<path class="trk" d="M776 121H700"/>
 <path class="trk" d="M776 191H700"/>
 <path class="trk" d="M776 261H700"/>
 <path class="trk" d="M776 331H700"/>
 <path class="trk" d="M776 805H700"/>
 <path class="trk" d="M700 805V112H628" marker-end="url(#ao1)"/>
+<circle class="dot" cx="700" cy="121" r="4.5"/>
 <circle class="dot" cx="700" cy="191" r="4.5"/>
 <circle class="dot" cx="700" cy="261" r="4.5"/>
 <circle class="dot" cx="700" cy="331" r="4.5"/>
@@ -255,7 +257,7 @@ footer{color:var(--mut);font-size:14px}
 
 <rect class="bx" x="776" y="96" width="200" height="50" rx="8"/>
 <text class="bt" x="788" y="117">cluster-api</text>
-<text class="bs" x="788" y="135">logs · exec · port-forward</text>
+<text class="bs" x="788" y="135">logs · exec · checks users</text>
 <rect class="bx" x="776" y="166" width="200" height="50" rx="8"/>
 <text class="bt" x="788" y="187">helm-hooks-handler</text>
 <text class="bs" x="788" y="205">Job: token → config Secret</text>
@@ -275,8 +277,9 @@ footer{color:var(--mut);font-size:14px}
 <text class="bs" x="1022" y="234">anyworkload-controller</text>
 <text class="bs" x="1022" y="254">admission-controller</text>
 <text class="bs" x="1022" y="274">status-updater · exporters</text>
-<text class="bs" x="1022" y="294">KAI operator · Prometheus</text>
-<text class="bt" x="1022" y="330">about 35 components</text>
+<text class="bs" x="1022" y="294">runtime-rules · Prometheus</text>
+<text class="bt" x="1022" y="324">17 Deployments</text>
+<text class="bs" x="1022" y="342">and a Prometheus CR</text>
 
 <path class="ln" d="M876 356V384" marker-end="url(#a1)"/>
 <text class="lbl z" x="886" y="375">creates</text>
@@ -298,6 +301,7 @@ footer{color:var(--mut);font-size:14px}
 <text class="lbl z" x="1002" y="525">pending pods</text>
 <rect class="bx" x="776" y="536" width="432" height="100" rx="8"/>
 <text class="bt" x="792" y="560">KAI scheduler</text>
+<text class="bs" x="1192" y="560" text-anchor="end">from the kai-resource-management subchart</text>
 <rect class="chip" x="792" y="572" width="96" height="30" rx="6"/><text class="ct" x="840" y="591" text-anchor="middle">podgrouper</text>
 <rect class="chip" x="896" y="572" width="96" height="30" rx="6"/><text class="ct" x="944" y="591" text-anchor="middle">queuecontroller</text>
 <rect class="chip" x="1000" y="572" width="96" height="30" rx="6"/><text class="ct" x="1048" y="591" text-anchor="middle">scheduler</text>
@@ -327,7 +331,7 @@ footer{color:var(--mut);font-size:14px}
 <text class="bs" x="1020" y="819">workload- &amp; metrics-exporter</text>
 </svg>
 </div>
-<figcaption>In local dev both halves share one Kind cluster, yet the cluster side still reaches the control plane through its public URL (runai.local, through ingress-nginx and Traefik), exactly as a remote cluster would. The control-plane groups are drawn as the logical destinations; every call enters through the same ingress.</figcaption>
+<figcaption>In local dev both halves share one Kind cluster, yet the cluster side still reaches the control plane through its public URL (runai.local, through ingress-nginx and Traefik), exactly as a remote cluster would. The control-plane groups are drawn as the logical destinations; every call enters through the same ingress. cluster-api is the fifth caller: it checks each user's token against Keycloak, then asks authorization and workloads whether that user may reach the workload. Users normally reach cluster-api through its own Ingress at the cluster's URL. When the cluster and control plane share a URL, as in local dev, that Ingress is off and Traefik forwards <code>/cluster-api</code> to it. KAI's and KAI Resource Management's operators come from the kai-resource-management subchart, not from runai-operator.</figcaption>
 </figure>
 </div>
 </section>
@@ -341,7 +345,7 @@ footer{color:var(--mut);font-size:14px}
 <li><code>POST /v1/k8s/clusters</code> with a name: cluster-service creates the record and returns the cluster's UUID.</li>
 <li><code>GET /api/v1/clusters/{uuid}/cluster-install-info</code> mints a one-time bootstrap token.</li>
 <li><code>helm install runai-cluster</code> with <code>controlPlane.url</code>, <code>controlPlane.bootstrapToken</code>, <code>cluster.uid</code> and <code>cluster.url</code>.</li>
-<li>The chart's pre-install Job, helm-hooks-handler, checks the control-plane version, then uses the token to download the cluster's config: client IDs and secrets for the agent and workloads clients, the metrics remote-write URL and credentials, the JWKS URL for checking user tokens, and registry credentials. It saves this as a Secret in <code>runai</code>.</li>
+<li>The chart's pre-install Job, helm-hooks-handler, checks the control-plane version, then uses the token to download the cluster's config: client IDs and secrets for the agent and workloads clients, the metrics remote-write URL and credentials, the JWKS URL for checking user tokens, and registry credentials. It saves this as the <code>installation-configuration</code> Secret in <code>runai</code>, and copies the registry credentials into an image-pull Secret, <code>runai-reg-creds</code>.</li>
 <li>The chart also creates the runai-operator Deployment and a RunaiConfig resource. The operator deploys the components.</li>
 <li>The agent and cluster-sync exchange their client ID and secret for a token through identity-manager, then start pulling and pushing.</li>
 </ol>
@@ -377,13 +381,13 @@ footer{color:var(--mut);font-size:14px}
 <h2>A workload is a manifest the agent pulls and KAI places</h2>
 <ol>
 <li>You submit through the UI, CLI or API. The request enters through ingress-nginx and Traefik, where gateway-hub checks your token.</li>
-<li>workloads-manager validates and enriches the spec, applies the effective policy from policy-service, and translates it into the concrete Kubernetes manifest. The workloads service keeps the record.</li>
+<li>A submission to <code>/api/v1/workloads</code> goes to the workloads service, which validates it, resolves its assets and composes the Kubernetes manifest (a Knative Service for standard inference, for example). It hands the manifest to workloads-manager. Submissions to <code>/api/v2/workloads</code>, such as YAML and NIM ones, go straight to workloads-manager. Either way, workloads-manager applies the effective policy from policy-service and keeps the manifest for the cluster.</li>
 <li>On each sync interval the agent asks workloads-manager for updates newer than the last counter it saw (<code>GetWorkloadV2Updates</code> for its cluster ID).</li>
-<li>The agent wraps each manifest in a <code>WorkloadRunner</code> (<code>run.ai/v1alpha1</code>) in the project's namespace, labelled with the workload ID.</li>
-<li>anyworkload-controller, built on the dromos library, runs its plugins (networking, storage, personal credentials, MNNVL) and creates the child resources.</li>
+<li>The agent wraps each manifest in a <code>WorkloadRunner</code> (<code>run.ai/v1alpha1</code>) in the project's namespace. It records the workload ID in an annotation and labels the runner <code>run.ai/control-plane-managed</code> and <code>run.ai/workload</code>.</li>
+<li>anyworkload-controller, built on the dromos library, runs its plugins (networking, personal credentials, storage, node affinity, MNNVL, restart rules and snapshots) and applies the wrapped manifest.</li>
 <li>KAI groups the pods into a PodGroup, picks nodes within the project's queue (quota, fair share, GPU fractions) and binds them.</li>
 <li>Pods start on GPU nodes, simulated in local dev.</li>
-<li>status-updater and cluster-sync report the phase and pods back. Exporters feed Prometheus, which remote-writes to Thanos.</li>
+<li>status-updater writes workload metadata onto the pods, inside the cluster. cluster-sync watches workloads and pods and pushes their state to the control plane. Exporters feed Prometheus, which remote-writes to Thanos.</li>
 <li>The UI shows status, and metrics-service reads GPU use from Thanos.</li>
 </ol>
 </div>
@@ -420,36 +424,46 @@ footer{color:var(--mut);font-size:14px}
 <div class="wrap two">
 <div>
 <h2>Projects become KAI queues, one per node pool</h2>
-<p>org-unit-service holds departments and projects, each with a GPU quota per node pool. The agent pulls them. Its projects handler creates a Project resource, which names the project's namespace. Its KAI org-units handler builds one KAI Queue per project and node pool, carrying that pool's quota. The scheduler then enforces those quotas and applies fair share across queues.</p>
+<p>org-unit-service holds departments and projects, each with a GPU quota per node pool. The agent pulls them and writes one KAI Resource Management (KRM) resource for each, a <code>Project</code> or a <code>Department</code> (<code>kai.resources/v1alpha1</code>). A Project names its namespace. Both kinds carry, in <code>spec.queues</code>, one queue per node pool with that pool's quota. The agent creates no queues itself. KRM's project-controller watches those resources and creates the namespace and the KAI Queues. The scheduler then enforces the quotas and applies fair share across queues.</p>
 </div>
 <figure>
 <div class="scroll">
-<svg class="seq" viewBox="0 0 760 176" role="img" aria-label="org-unit-service holds departments, projects and quotas; the agent pulls them and creates a Project resource and a KAI Queue per project and node pool.">
+<svg class="seq" viewBox="0 0 760 232" role="img" aria-label="org-unit-service holds departments, projects and quotas. The agent pulls them and writes a KRM Project or Department resource with one queue per node pool in spec.queues. KRM's project-controller watches those resources and creates the project namespace and a KAI Queue per project and node pool.">
 <defs>
 <marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk"/></marker>
 <marker id="ao4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mko"/></marker>
 </defs>
-<rect class="bx" x="10" y="50" width="190" height="78" rx="8"/>
-<text class="bt" x="22" y="74">org-unit-service</text>
-<text class="bs" x="22" y="96">departments → projects</text>
-<text class="bs" x="22" y="114">GPU quota per node pool</text>
-<path class="trk" d="M270 89H204" marker-end="url(#ao4)"/>
-<text class="lbl o" x="236" y="80" text-anchor="middle">pulls</text>
-<rect class="bx" x="270" y="50" width="160" height="78" rx="8"/>
-<text class="bt" x="282" y="74">agent</text>
-<text class="bs" x="282" y="96">projects handler</text>
-<text class="bs" x="282" y="114">KAI org-units handler</text>
-<path class="ln" d="M430 89H465V47H496" marker-end="url(#a4)"/>
-<path class="ln" d="M465 89V129H496" marker-end="url(#a4)"/>
-<rect class="bx" x="500" y="16" width="250" height="62" rx="8"/>
-<text class="bt" x="514" y="42">Project resource</text>
-<text class="bs" x="514" y="62">names its namespace</text>
-<rect class="bx" x="500" y="98" width="250" height="62" rx="8"/>
-<text class="bt" x="514" y="124">KAI Queue</text>
-<text class="bs" x="514" y="144">one per project × node pool</text>
+<rect class="bx" x="10" y="20" width="176" height="78" rx="8"/>
+<text class="bt" x="22" y="44">org-unit-service</text>
+<text class="bs" x="22" y="66">departments → projects</text>
+<text class="bs" x="22" y="84">GPU quota per node pool</text>
+<path class="trk" d="M236 59H190" marker-end="url(#ao4)"/>
+<text class="lbl z o" x="213" y="50" text-anchor="middle">pulls</text>
+<rect class="bx" x="236" y="20" width="150" height="78" rx="8"/>
+<text class="bt" x="248" y="44">agent</text>
+<text class="bs" x="248" y="66">projects and</text>
+<text class="bs" x="248" y="84">departments handlers</text>
+<path class="ln" d="M386 59H440" marker-end="url(#a4)"/>
+<text class="lbl z" x="413" y="50" text-anchor="middle">writes</text>
+<rect class="bx" x="444" y="20" width="306" height="78" rx="8"/>
+<text class="bt" x="456" y="44">Project · Department (KRM)</text>
+<text class="bs" x="456" y="66">a Project names its namespace; spec.queues:</text>
+<text class="bs" x="456" y="84">one per node pool, with that pool's quota</text>
+<path class="ln" d="M597 140V104" marker-end="url(#a4)"/>
+<text class="lbl z" x="607" y="126">watches</text>
+<rect class="bx" x="444" y="142" width="306" height="62" rx="8"/>
+<text class="bt" x="456" y="166">project-controller (KRM)</text>
+<text class="bs" x="456" y="186">creates the namespace and the queues</text>
+<path class="ln" d="M444 173H415V147H390" marker-end="url(#a4)"/>
+<path class="ln" d="M415 173V199H390" marker-end="url(#a4)"/>
+<rect class="bx" x="236" y="128" width="150" height="38" rx="8"/>
+<text class="bt" x="248" y="152">project namespace</text>
+<rect class="bx" x="236" y="176" width="150" height="48" rx="8"/>
+<text class="bt" x="248" y="196">KAI Queue</text>
+<text class="bs" x="248" y="214">per project × node pool</text>
 </svg>
 </div>
-<figcaption>Queue names come from the org unit and the node pool, so a project spread over two pools gets two queues.</figcaption>
+<figcaption>Queue names come from the org unit and the node pool (<code>GetQueueName</code> in the agent), so a project spread over two pools gets two queues. The project-controller's part is KAI Resource Management code, which run-ai doesn't include; it's described from that project's docs.</figcaption>
 </figure>
 </div>
 </section>
@@ -462,7 +476,7 @@ footer{color:var(--mut);font-size:14px}
 <thead><tr><th>Release</th><th>Chart</th><th>Namespace</th><th>What it brings</th></tr></thead>
 <tbody>
 <tr><td data-l="Release">runai-backend</td><td data-l="Chart"><code>control-plane/control-plane-chart</code></td><td data-l="Namespace">runai-backend</td><td data-l="What it brings">About 25 service Deployments, Traefik with gateway-hub, the Ingress. Subcharts: postgresql, keycloakx, nats, thanos and the bitnami common library. runai-telemetry and unleash-edge are off in local dev.</td></tr>
-<tr><td data-l="Release">runai-cluster</td><td data-l="Chart"><code>runai-cluster/cluster/runai-chart</code></td><td data-l="Namespace">runai</td><td data-l="What it brings">The runai-operator Deployment, the RunaiConfig resource, hook Jobs (helm-hooks-handler, crd-upgrader, karta-migrate) and CRDs. Subcharts: kai-resource-management (~0.18, which bundles kai-scheduler) and karta (0.2.6), both from public OCI registries.</td></tr>
+<tr><td data-l="Release">runai-cluster</td><td data-l="Chart"><code>runai-cluster/cluster/runai-chart</code></td><td data-l="Namespace">runai</td><td data-l="What it brings">The runai-operator Deployment, the RunaiConfig resource and hook Jobs: helm-hooks-handler, runai-crd-upgrader (which applies Run:ai's CRDs before each install and upgrade) and karta-migrate. Subcharts: kai-resource-management (~0.18, which brings the KAI and KRM operators and bundles kai-scheduler) and karta (0.2.6), both from public OCI registries.</td></tr>
 <tr><td data-l="Release">local-dev extras</td><td data-l="Chart">installed by <code>local-dev.sh</code></td><td data-l="Namespace">ingress-nginx, monitoring, gpu-operator</td><td data-l="What it brings">ingress-nginx (controller-v1.12.3), kube-prometheus-stack trimmed to Prometheus and kube-state-metrics, and fake-gpu-operator simulating Tesla A10 GPUs.</td></tr>
 </tbody>
 </table>
@@ -479,7 +493,7 @@ footer{color:var(--mut);font-size:14px}
 <thead><tr><th>Namespace</th><th>What you'll find</th></tr></thead>
 <tbody>
 <tr><td data-l="Namespace">runai-backend</td><td data-l="What you'll find">The control plane: PostgreSQL, Keycloak, NATS (3 replicas), Thanos receive, Traefik, the ~25 services, and hook Jobs.</td></tr>
-<tr><td data-l="Namespace">runai</td><td data-l="What you'll find">runai-operator and what it runs: agent, cluster-sync, cluster-api, anyworkload-controller, status-updater, admission-controller, exporters. KAI pods: kai-operator, kai-admission, kai-binder, kai-podgrouper, kai-queuecontroller, kai-node-scale-adjuster. Plus karta-operator.</td></tr>
+<tr><td data-l="Namespace">runai</td><td data-l="What you'll find">runai-operator and what it runs: agent, cluster-sync, cluster-api, anyworkload-controller, admission-controller, status-updater, init-ca, the exporters and the other controllers. From the kai-resource-management subchart: the KAI operator and what it runs (a scheduler per shard, binder, admission, pod-grouper, podgroup-controller, queue-controller, node-scale-adjuster, and a usage Prometheus when time-based fair share is on), and KRM's operator with project-controller, nodepool-controller and pod-group-assigner. Plus the Karta operator.</td></tr>
 <tr><td data-l="Namespace">project namespaces</td><td data-l="What you'll find">WorkloadRunner resources and your workloads' pods.</td></tr>
 <tr><td data-l="Namespace">runai-scale-adjust, runai-reservation</td><td data-l="What you'll find">Helper namespaces the cluster chart and its hooks create for KAI.</td></tr>
 <tr><td data-l="Namespace">gpu-operator</td><td data-l="What you'll find">fake-gpu-operator, which makes the Kind workers advertise GPUs.</td></tr>

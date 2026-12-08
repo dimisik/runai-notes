@@ -3,10 +3,10 @@
   "source": "https://github.com/dsx-ai-factory/run-ai",
   "generated": "2026-12-08",
   "counts": {
-   "components": 80,
-   "links": 223,
-   "extracted": 156,
-   "crds": 13
+   "components": 83,
+   "links": 251,
+   "extracted": 158,
+   "crds": 16
   }
  },
  "groups": [
@@ -168,8 +168,8 @@
    "kind": "Deployment",
    "namespace": "runai-backend",
    "deployedBy": "runai-backend chart",
-   "source": "control-plane/control-plane-chart/templates/org-unit-helper",
-   "summary": "A worker with a database connection and a tenants-manager URL but no Service of its own. The repo doesn't document its job.",
+   "source": "control-plane/org-unit-service",
+   "summary": "The org-unit-service image started with the job-mode argument, with no Service of its own. It writes over-time usage metrics, syncs org-unit resources against cluster state, and hard-deletes soft-deleted rows.",
    "side": "control-plane"
   },
   {
@@ -477,7 +477,7 @@
    "namespace": "runai-backend",
    "deployedBy": "runai-backend chart",
    "source": "control-plane/control-plane-chart/templates/helm-hooks/idp-reconciler",
-   "summary": "Reconciles identity-provider settings. The chart refuses to render it without tenants-manager.",
+   "summary": "A post-upgrade hook that runs identity-manager reconcile updateTenantRealms: adds tenants from tenants-manager to its realm table, then brings each tenant's realm in Keycloak up to date. The chart refuses to render it without tenants-manager.",
    "side": "control-plane"
   },
   {
@@ -499,7 +499,7 @@
    "namespace": "runai",
    "deployedBy": "runai-cluster chart",
    "source": "runai-cluster/cluster/helm-hooks-handler",
-   "summary": "Runs the chart's install, upgrade and delete hooks: the control-plane handshake, CRD upgrades and migrations.",
+   "summary": "Runs the chart's install, upgrade and delete hooks: the control-plane handshake, the installation-configuration and image-pull Secrets, and migrations. Applying the CRDs is runai-crd-upgrader's job.",
    "side": "cluster"
   },
   {
@@ -511,6 +511,17 @@
    "deployedBy": "runai-cluster chart",
    "source": "runai-cluster/cluster/karta-migrate",
    "summary": "Copies legacy ResourceInterface objects into Karta objects during an upgrade.",
+   "side": "cluster"
+  },
+  {
+   "id": "runai-crd-upgrader",
+   "name": "runai-crd-upgrader",
+   "group": "cl-install",
+   "kind": "Job (Helm hook)",
+   "namespace": "runai",
+   "deployedBy": "runai-cluster chart",
+   "source": "runai-cluster/cluster/runai-crd-upgrader",
+   "summary": "A pre-install and pre-upgrade hook that applies the 16 Run:ai CRDs baked into its image with server-side apply, then waits until each one is Established.",
    "side": "cluster"
   },
   {
@@ -565,7 +576,7 @@
    "namespace": "runai",
    "deployedBy": "runai-operator",
    "source": "runai-cluster/cluster/cluster-api",
-   "summary": "The in-cluster API for workload logs, exec, attach and port-forward, behind its own Ingress or HTTPRoute.",
+   "summary": "The in-cluster API for workload logs, exec, attach and port-forward. It validates tokens against Keycloak and checks permissions and workloads with the control plane. Reached through its own Ingress or HTTPRoute, or through Traefik's /cluster-api route when the cluster shares the control plane's URL.",
    "side": "cluster"
   },
   {
@@ -587,7 +598,7 @@
    "namespace": "runai",
    "deployedBy": "runai-operator",
    "source": "runai-cluster/cluster/admission-controller",
-   "summary": "Mutating webhook on pods: scheduler name, node pools, GPU-fraction tolerations, labels and env vars.",
+   "summary": "Mutating webhooks on pods (/mutate-pod: scheduler name, node pools, GPU-fraction tolerations, labels and env vars) and on Deployments, StatefulSets and Jobs (/mutate-pod-controller).",
    "side": "cluster"
   },
   {
@@ -675,7 +686,7 @@
    "namespace": "runai",
    "deployedBy": "runai-operator",
    "source": "runai-cluster/cluster/go-operator/internal/run/operands/cluster-redis",
-   "summary": "Session store for the oauth2-proxy in front of workloads that require login.",
+   "summary": "Valkey (valkey/valkey 9.0.4) under the name cluster-redis: the session store for the oauth2-proxy in front of workloads that require login.",
    "side": "cluster"
   },
   {
@@ -767,6 +778,17 @@
    "side": "cluster"
   },
   {
+   "id": "gpu-fractioning",
+   "name": "GPU fractioning (fractiond)",
+   "group": "cl-sched",
+   "kind": "DaemonSet",
+   "namespace": "runai",
+   "deployedBy": "gpu-fractioning, a KAI subchart",
+   "source": "runai-cluster/cluster/go-operator/internal/run/operands/gpu-fractioning-metrics",
+   "summary": "KAI's GPU-fractioning node agent. Its metricsd sidecar reports per-pod GPU utilisation and memory as runai_pod_* metrics; the operator reads its GpuFractioningConfig to tell whether GPU fractions work.",
+   "side": "cluster"
+  },
+  {
    "id": "krm-operator",
    "name": "KRM operator",
    "group": "cl-sched",
@@ -852,6 +874,17 @@
    "deployedBy": "runai-operator",
    "source": "runai-cluster/cluster/metrics-exporter",
    "summary": "Exports metrics for cluster resources, such as pods, queues and nodes, as they change.",
+   "side": "cluster"
+  },
+  {
+   "id": "kai-usage-prometheus",
+   "name": "KAI usage Prometheus",
+   "group": "cl-metrics",
+   "kind": "Prometheus CR",
+   "namespace": "runai",
+   "deployedBy": "KAI operator",
+   "source": "https://github.com/kai-scheduler/KAI-Scheduler/blob/main/pkg/operator/operands/prometheus/resources.go",
+   "summary": "KAI's own Prometheus for time-based fair share, behind the usage-prometheus Service. It loads only rules labelled for KAI accounting, such as Run:ai's runai-accounting, and isn't created when KAI is given an external Prometheus URL.",
    "side": "cluster"
   },
   {
@@ -1060,6 +1093,91 @@
      "file": "control-plane/control-plane-chart/templates/helm-hooks/postgresql-user-init/job.yaml",
      "line": 1,
      "contains": "Only runs for the Helm-managed PostgreSQL subchart"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "idp-reconciler",
+   "to": "tenants-manager",
+   "type": "http",
+   "label": "lists every tenant",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "control-plane/identity-manager/cmd/reconcile.go",
+     "line": 29,
+     "contains": "tenants_manager_client.NewTenantsManagerClient(iamArgs.TenantsManagerUrl)"
+    },
+    {
+     "file": "control-plane/identity-manager/pkg/reconciler/manager_reconciler/manager.go",
+     "line": 99,
+     "contains": "ListAllTenantsInternal"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "idp-reconciler",
+   "to": "postgresql",
+   "type": "db",
+   "label": "reads the realms",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "control-plane/identity-manager/pkg/reconciler/manager_reconciler/manager.go",
+     "line": 65,
+     "contains": "rm.realmDal.GetRealms(ctx)"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "idp-reconciler",
+   "to": "keycloak",
+   "type": "http",
+   "label": "updates each tenant's realm",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "control-plane/identity-manager/pkg/reconciler/manager_reconciler/manager.go",
+     "line": 135,
+     "contains": "rm.masterReconciler.ReconcileRealms"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "org-unit-helper",
+   "to": "cluster-service",
+   "type": "http",
+   "label": "cluster state for the resource sync",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "control-plane/org-unit-service/cmd/main.go",
+     "line": 89,
+     "contains": "clusters_api.NewClusterClient(serverConf.ClustersServiceUrl)"
+    },
+    {
+     "file": "control-plane/org-unit-service/cmd/main.go",
+     "line": 142,
+     "contains": "resources_sync.InitGoRoutines(ctx, stopper, tenantsClient, clusterClient)"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "notifications-service",
+   "to": "postgresql",
+   "type": "db",
+   "label": "its database, schema notifications_service",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/values.yaml",
+     "line": 3512,
+     "contains": "schema: 'notifications_service'"
     }
    ],
    "crossing": false
@@ -1351,6 +1469,96 @@
     }
    ],
    "crossing": false
+  },
+  {
+   "from": "cluster-api",
+   "to": "keycloak",
+   "type": "http",
+   "label": "OIDC discovery and keys, to validate tokens",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/cluster-api/cmd/main.go",
+     "line": 97,
+     "contains": "wellknown.New(clusterConfig.IssuerURL)"
+    }
+   ],
+   "crossing": true
+  },
+  {
+   "from": "cluster-api",
+   "to": "authorization",
+   "type": "http",
+   "label": "checks the user's permissions",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/cluster-api/setup/init.go",
+     "line": 150,
+     "contains": "authzclient.NewAuthorizationExternalClient()"
+    }
+   ],
+   "crossing": true
+  },
+  {
+   "from": "cluster-api",
+   "to": "workloads",
+   "type": "http",
+   "label": "looks up workloads",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/cluster-api/setup/init.go",
+     "line": 69,
+     "contains": "newWorkloadsAPIClient(config.ControlPlaneURL)"
+    }
+   ],
+   "crossing": true
+  },
+  {
+   "from": "agent",
+   "to": "identity-manager",
+   "type": "http",
+   "label": "logs in with the cluster's client credentials",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/agent/cmd/main.go",
+     "line": 168,
+     "contains": "identitymanagerclient.NewIdmClient(config.Config().RunaiApiEndPoint)"
+    }
+   ],
+   "crossing": true
+  },
+  {
+   "from": "cluster-sync",
+   "to": "identity-manager",
+   "type": "http",
+   "label": "logs in with the cluster's client credentials",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/cluster-sync/cmd/main.go",
+     "line": 156,
+     "contains": "idmclient.NewIdmClient(basePath)"
+    }
+   ],
+   "crossing": true
+  },
+  {
+   "from": "helm-hooks-handler",
+   "to": "identity-manager",
+   "type": "http",
+   "label": "client-credentials login when there's no bootstrap token",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/helm-hooks-handler/internal/clients/cluster_client.go",
+     "line": 36,
+     "contains": "idmclient.NewIdmExternalClient(cpDetails.URL)"
+    }
+   ],
+   "crossing": true
   },
   {
    "from": "runai-operator",
@@ -1686,15 +1894,67 @@
   },
   {
    "from": "kai-scheduler",
-   "to": "runai-prometheus",
+   "to": "kai-usage-prometheus",
    "type": "metrics",
-   "label": "usage history for fair share",
+   "label": "usage history for time-based fair share",
    "origin": "curated",
    "evidence": [
+    {
+     "url": "https://github.com/kai-scheduler/KAI-Scheduler/blob/main/pkg/operator/operands/scheduler/resources_for_shard.go"
+    },
     {
      "file": "runai-cluster/cluster/go-operator/internal/run/operands/kai-operator/resources/kai_configs.go",
      "line": 100,
      "contains": "HistoricalUsagePrometheus"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "kai-operator",
+   "to": "kai-usage-prometheus",
+   "type": "config",
+   "label": "creates the Prometheus CR from KAI's Config",
+   "origin": "curated",
+   "evidence": [
+    {
+     "url": "https://github.com/kai-scheduler/KAI-Scheduler/blob/main/pkg/operator/operands/prometheus/resources.go"
+    },
+    {
+     "file": "runai-cluster/cluster/go-operator/internal/run/operands/kai-operator/resources/kai_configs.go",
+     "line": 99,
+     "contains": "func convertPrometheusConfig"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "runai-operator",
+   "to": "kai-usage-prometheus",
+   "type": "config",
+   "label": "PrometheusRule runai-accounting, labelled for KAI",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/go-operator/internal/run/operands/kai-operator/resources/prometheus_rules.go",
+     "line": 24,
+     "contains": "\"runai-accounting\""
+    },
+    {
+     "url": "https://github.com/kai-scheduler/KAI-Scheduler/blob/main/pkg/operator/operands/prometheus/resources.go"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "prometheus-operator",
+   "to": "kai-usage-prometheus",
+   "type": "config",
+   "label": "runs the Prometheus CR",
+   "origin": "curated",
+   "evidence": [
+    {
+     "url": "https://github.com/kai-scheduler/KAI-Scheduler/blob/main/pkg/operator/operands/prometheus/resources.go"
     }
    ],
    "crossing": false
@@ -1718,13 +1978,103 @@
    "from": "kube-apiserver",
    "to": "admission-controller",
    "type": "webhook",
-   "label": "/mutate-pod on pod create",
+   "label": "/mutate-pod and /mutate-pod-controller",
    "origin": "curated",
    "evidence": [
     {
      "file": "runai-cluster/cluster/admission-controller/pkg/server/server.go",
      "line": 102,
      "contains": "\"/mutate-pod\""
+    },
+    {
+     "file": "runai-cluster/cluster/go-operator/internal/run/operands/init-ca/resources/config_maps.go",
+     "line": 164,
+     "contains": "\"/mutate-pod-controller\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "kube-apiserver",
+   "to": "anyworkload-controller",
+   "type": "webhook",
+   "label": "WorkloadRunner, workload ownership and RestartRequest checks",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/go-operator/internal/run/operands/init-ca/resources/config_maps.go",
+     "line": 195,
+     "contains": "\"/validate-workloadrunner\""
+    },
+    {
+     "file": "runai-cluster/cluster/go-operator/internal/run/operands/init-ca/resources/config_maps.go",
+     "line": 310,
+     "contains": "\"/validate-workload-ownership-protection\""
+    },
+    {
+     "file": "runai-cluster/cluster/go-operator/internal/run/operands/init-ca/resources/config_maps.go",
+     "line": 444,
+     "contains": "\"/validate-restartrequest\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "kube-apiserver",
+   "to": "accessrule-controller",
+   "type": "webhook",
+   "label": "/validate-access-rule",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/go-operator/internal/run/operands/init-ca/resources/config_maps.go",
+     "line": 477,
+     "contains": "\"/validate-access-rule\""
+    },
+    {
+     "file": "runai-cluster/cluster/accessrule-controller/cmd/main.go",
+     "line": 121,
+     "contains": "webhookServer.Register(\"/validate-access-rule\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "kube-apiserver",
+   "to": "agent",
+   "type": "webhook",
+   "label": "/validate-project on port 9443",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/go-operator/internal/run/operands/init-ca/resources/config_maps.go",
+     "line": 512,
+     "contains": "\"/validate-project\""
+    },
+    {
+     "file": "runai-cluster/cluster/agent/cmd/main.go",
+     "line": 148,
+     "contains": "webhookServer.Register(\"/validate-project\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "kube-apiserver",
+   "to": "application-controller",
+   "type": "webhook",
+   "label": "/validate-application",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/go-operator/internal/run/operands/init-ca/resources/config_maps.go",
+     "line": 562,
+     "contains": "\"/validate-application\""
+    },
+    {
+     "file": "runai-cluster/cluster/application-controller/pkg/webhook/webhook.go",
+     "line": 40,
+     "contains": "\"/validate-application\""
     }
    ],
    "crossing": false
@@ -1753,6 +2103,96 @@
      "file": "runai-cluster/cluster/init-ca/pkg/webhooks/webhooks.go",
      "line": 195,
      "contains": "CABundle"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "init-ca",
+   "to": "anyworkload-controller",
+   "type": "config",
+   "label": "webhook TLS Secret and CA",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/init-ca/pkg/initca/init_ca.go",
+     "line": 24,
+     "contains": "\"runai-anyworkload-controller-tls-secret\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "init-ca",
+   "to": "accessrule-controller",
+   "type": "config",
+   "label": "webhook TLS Secret and CA",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/init-ca/pkg/initca/init_ca.go",
+     "line": 25,
+     "contains": "\"runai-accessrule-controller-tls-secret\""
+    },
+    {
+     "file": "runai-cluster/cluster/init-ca/pkg/webhooks/webhooks.go",
+     "line": 30,
+     "contains": "\"runai-accessrule-validation\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "init-ca",
+   "to": "agent",
+   "type": "config",
+   "label": "webhook TLS Secret and CA",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/init-ca/pkg/initca/init_ca.go",
+     "line": 26,
+     "contains": "\"runai-agent-tls-secret\""
+    },
+    {
+     "file": "runai-cluster/cluster/init-ca/pkg/webhooks/webhooks.go",
+     "line": 31,
+     "contains": "\"runai-project-validation\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "init-ca",
+   "to": "application-controller",
+   "type": "config",
+   "label": "webhook TLS Secret and CA",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/init-ca/pkg/initca/init_ca.go",
+     "line": 27,
+     "contains": "\"application-controller-tls-secret\""
+    },
+    {
+     "file": "runai-cluster/cluster/init-ca/pkg/webhooks/webhooks.go",
+     "line": 32,
+     "contains": "\"application-validation\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "init-ca",
+   "to": "advice-restart-controller",
+   "type": "config",
+   "label": "TLS Secret",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/init-ca/pkg/initca/init_ca.go",
+     "line": 28,
+     "contains": "\"runai-advice-restart-controller-tls-secret\""
     }
    ],
    "crossing": false
@@ -1889,6 +2329,56 @@
      "file": "runai-cluster/cluster/cluster-sync/pkg/handlers/parsers/node_parser.go",
      "line": 59,
      "contains": "nvidia.com/gpu.product"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "status-updater",
+   "to": "gpu-operator",
+   "type": "reads",
+   "label": "gpu.memory and gpu.product labels, for fractions and MIG",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/status-updater/pkg/controllers/metadata_calculator/pod/gpu_resources.go",
+     "line": 41,
+     "contains": "\"nvidia.com/gpu.memory\""
+    },
+    {
+     "file": "runai-cluster/cluster/status-updater/pkg/controllers/metadata_calculator/pod/gpu_resources.go",
+     "line": 51,
+     "contains": "\"nvidia.com/gpu.product\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "runai-prometheus",
+   "to": "gpu-fractioning",
+   "type": "metrics",
+   "label": "scrapes metricsd through a PodMonitor",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/go-operator/internal/run/operands/gpu-fractioning-metrics/resources/pod_monitor.go",
+     "line": 31,
+     "contains": "fractiondPodLabels"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "runai-operator",
+   "to": "gpu-fractioning",
+   "type": "check",
+   "label": "reads its GpuFractioningConfig",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/go-operator/pkg/controller-utils/gpu_fractioning_checker.go",
+     "line": 29,
+     "contains": "func CheckGpuFractioningReadiness"
     }
    ],
    "crossing": false
@@ -3087,6 +3577,36 @@
      "file": "control-plane/control-plane-chart/templates/k8s-objects-tracker/configmap.yaml",
      "line": 19,
      "contains": "DB_HOST: {{ $top.Values.k8sObjectsTracker.config.dbHost | default $top.Values.global.postgresql.auth.host | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "keycloak",
+   "to": "audit-service",
+   "type": "http",
+   "label": "KC_RUNAI_AUDIT_SERVICE_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/keycloakx/configmap.yaml",
+     "line": 25,
+     "contains": "KC_RUNAI_AUDIT_SERVICE_URL: {{ $top.Values.keycloakx.config.auditServiceUrl | default (printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.auditService.name ($top.Values.auditService.service.port | toString)) | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "keycloak",
+   "to": "authorization",
+   "type": "http",
+   "label": "KC_RUNAI_AUTHORIZATION_SERVICE_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/keycloakx/configmap.yaml",
+     "line": 24,
+     "contains": "KC_RUNAI_AUTHORIZATION_SERVICE_URL: {{ $top.Values.keycloakx.config.authorizationServiceUrl | default (printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.authorization.name ($top.Values.authorization.service.port | toString)) | quote }}"
     }
    ],
    "crossing": false
@@ -4697,79 +5217,113 @@
    "kind": "InferenceEndpoint",
    "group": "inference.platform.run.ai",
    "scope": "Namespaced",
-   "file": "runai-cluster/cluster/runai-chart/charts/crds/crds/inference.platform.run.ai_inferenceendpoints.yaml"
+   "file": "runai-cluster/cluster/runai-crd-upgrader/crds/inference.platform.run.ai_inferenceendpoints.yaml",
+   "inChart": true
+  },
+  {
+   "kind": "Cluster",
+   "group": "installation.run.ai",
+   "scope": "Cluster",
+   "file": "runai-cluster/cluster/runai-crd-upgrader/crds/installation_v1_cluster.yaml",
+   "inChart": false
+  },
+  {
+   "kind": "ResourceInterface",
+   "group": "optimization.nvidia.com",
+   "scope": "Cluster",
+   "file": "runai-cluster/cluster/runai-crd-upgrader/crds/optimization.nvidia.com_resourceinterfaces.yaml",
+   "inChart": false
   },
   {
    "kind": "AccessRule",
    "group": "run.ai",
    "scope": "Cluster",
-   "file": "runai-cluster/cluster/runai-chart/charts/crds/crds/run_ai_accessrule.yaml"
+   "file": "runai-cluster/cluster/runai-crd-upgrader/crds/run_ai_accessrule.yaml",
+   "inChart": true
   },
   {
    "kind": "Application",
    "group": "run.ai",
    "scope": "Namespaced",
-   "file": "runai-cluster/cluster/runai-chart/charts/crds/crds/run_ai_application.yaml"
+   "file": "runai-cluster/cluster/runai-crd-upgrader/crds/run_ai_application.yaml",
+   "inChart": true
   },
   {
    "kind": "Cluster",
    "group": "run.ai",
    "scope": "Cluster",
-   "file": "runai-cluster/cluster/runai-chart/crds/run.ai_clusters.yaml"
+   "file": "runai-cluster/cluster/runai-crd-upgrader/crds/run.ai_clusters.yaml",
+   "inChart": true
   },
   {
    "kind": "DataVolume",
    "group": "run.ai",
    "scope": "Cluster",
-   "file": "runai-cluster/cluster/runai-chart/charts/crds/crds/run.ai_datavolumes.yaml"
+   "file": "runai-cluster/cluster/runai-crd-upgrader/crds/run.ai_datavolumes.yaml",
+   "inChart": true
   },
   {
    "kind": "ExternalWorkload",
    "group": "run.ai",
    "scope": "Namespaced",
-   "file": "runai-cluster/cluster/runai-chart/charts/crds/crds/run_ai_externalworkload.yaml"
+   "file": "runai-cluster/cluster/runai-crd-upgrader/crds/run_ai_externalworkload.yaml",
+   "inChart": true
+  },
+  {
+   "kind": "Karta",
+   "group": "run.ai",
+   "scope": "Cluster",
+   "file": "runai-cluster/cluster/runai-crd-upgrader/crds/run.ai_kartas.yaml",
+   "inChart": false
   },
   {
    "kind": "ManagedNodesConfig",
    "group": "run.ai",
    "scope": "Cluster",
-   "file": "runai-cluster/cluster/runai-chart/charts/crds/crds/run.ai_managednodesconfigs.yaml"
+   "file": "runai-cluster/cluster/runai-crd-upgrader/crds/run.ai_managednodesconfigs.yaml",
+   "inChart": true
   },
   {
    "kind": "NodePool",
    "group": "run.ai",
    "scope": "Cluster",
-   "file": "runai-cluster/cluster/runai-chart/charts/crds/crds/run_ai_nodepool.yaml"
+   "file": "runai-cluster/cluster/runai-crd-upgrader/crds/run_ai_nodepool.yaml",
+   "inChart": true
   },
   {
    "kind": "RemoteConfig",
    "group": "run.ai",
    "scope": "Cluster",
-   "file": "runai-cluster/cluster/runai-chart/charts/crds/crds/run.ai_remoteconfigs.yaml"
+   "file": "runai-cluster/cluster/runai-crd-upgrader/crds/run.ai_remoteconfigs.yaml",
+   "inChart": true
   },
   {
    "kind": "RemoteConfigSync",
    "group": "run.ai",
    "scope": "Cluster",
-   "file": "runai-cluster/cluster/runai-chart/charts/crds/crds/run.ai_remoteconfigsyncs.yaml"
+   "file": "runai-cluster/cluster/runai-crd-upgrader/crds/run.ai_remoteconfigsyncs.yaml",
+   "inChart": true
   },
   {
    "kind": "RestartRequest",
    "group": "run.ai",
    "scope": "Namespaced",
-   "file": "runai-cluster/cluster/runai-chart/charts/crds/crds/run.ai_restartrequest.yaml"
+   "file": "runai-cluster/cluster/runai-crd-upgrader/crds/run.ai_restartrequest.yaml",
+   "inChart": true
   },
   {
    "kind": "RunaiConfig",
    "group": "run.ai",
    "scope": "Namespaced",
-   "file": "runai-cluster/cluster/runai-chart/charts/crds/crds/run_ai_v1_runaiconfig.yaml"
+   "file": "runai-cluster/cluster/runai-crd-upgrader/crds/run_ai_v1_runaiconfig.yaml",
+   "inChart": true
   },
   {
    "kind": "WorkloadRunner",
    "group": "run.ai",
    "scope": "Namespaced",
-   "file": "runai-cluster/cluster/runai-chart/charts/crds/crds/run.ai_workloadrunner.yaml"
+   "file": "runai-cluster/cluster/runai-crd-upgrader/crds/run.ai_workloadrunner.yaml",
+   "inChart": true
   }
  ]
 }

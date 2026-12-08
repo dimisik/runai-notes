@@ -52,9 +52,11 @@ Open the pages through the local server rather than from disk: the components pa
 - Traefik's routes;
 - the in-cluster service URLs that each control-plane service defaults in its Go code.
 
+It also lists the custom resources from the CRDs that the `runai-crd-upgrader` hook Job applies, noting which of them the cluster chart's `crds` subchart carries too.
+
 It merges those links with the hand-traced ones in `inventory/curated.json`, mostly on the cluster side, where components hand work to each other through Kubernetes resources. Every curated link names a file and quotes a line from it. The build fails if a file is missing or no longer contains its quote, so the inventory can't silently drift from the code. `--check` also fails if the committed data is out of date.
 
-Some evidence points at KAI Scheduler, KAI Resource Management or Workload Map instead. Those projects ship as subcharts that run-ai doesn't vendor, so these links cite the upstream docs, and the build doesn't check them. CI runs the inventory check against run-ai's current `main` as a warning only: a failure there means the notes need rebuilding, not that the published pages are wrong.
+Some evidence points at KAI Scheduler, KAI Resource Management or Workload Map instead. Those projects ship as subcharts that run-ai doesn't vendor, so these links cite the upstream docs or code, and the build doesn't check them. CI runs the inventory check against run-ai's current `main` as a warning only: a failure there means the notes need rebuilding, not that the published pages are wrong.
 
 ## Disclaimer
 

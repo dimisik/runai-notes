@@ -10,6 +10,10 @@ The inventory has two halves:
 * inventory/curated.json: the components, and the links that live in Go code
   rather than in chart templates, each with the evidence that proves it.
 
+It also lists the cluster's custom resources: the CRDs that the
+runai-crd-upgrader hook Job applies before every install and upgrade, each
+marked with whether the cluster chart's crds subchart carries it too.
+
 Every evidence entry is checked against the checkout: the file must exist and
 contain the quoted text. A link to a component that isn't curated, a missing
 file or a missing quote fails the build.
@@ -33,13 +37,20 @@ OUTPUT = ROOT / "site" / "data" / "inventory.json"
 REPO_URL = "https://github.com/dsx-ai-factory/run-ai"
 
 CHART = Path("control-plane/control-plane-chart")
-CLUSTER_CRDS = [
+# The runai-crd-upgrader hook Job applies the CRDs baked into its image from here.
+CRD_UPGRADER = Path("runai-cluster/cluster/runai-crd-upgrader/crds")
+# The chart's own copies, rendered only with development.includeCRDsInReleaseManifest.
+CHART_CRDS = [
     Path("runai-cluster/cluster/runai-chart/crds"),
     Path("runai-cluster/cluster/runai-chart/charts/crds/crds"),
 ]
 
 # Chart folder or values name -> component id, where they differ.
-FOLDER_IDS = {"workloads-service": "workloads", "metrics-stores-migrator": "metric-stores-migrator"}
+FOLDER_IDS = {
+    "workloads-service": "workloads",
+    "metrics-stores-migrator": "metric-stores-migrator",
+    "keycloakx": "keycloak",
+}
 NAME_IDS = {
     "datavolumes": "datavolumes-service",
     "keycloakx": "keycloak",
@@ -47,7 +58,7 @@ NAME_IDS = {
     "identity-manager-reconciler": "idp-reconciler",
 }
 # Template folders that hold no service configuration of their own.
-SKIP_FOLDERS = {"common", "helm-hooks", "keycloakx", "nats", "postgresql", "pubsub", "thanos", "unleash-edge"}
+SKIP_FOLDERS = {"common", "helm-hooks", "nats", "postgresql", "pubsub", "thanos", "unleash-edge"}
 
 URL_RE = re.compile(r'^\s*([A-Z][A-Z0-9_]*):.*?printf\s+"https?://%s-%s:%s"\s+\S*fullnameOverride\s+\S*?Values\.(\w+)\.name')
 SMTP_RE = re.compile(r"^\s*(SMTP_HOST):.*?Values\.(\w+)\.name")
@@ -208,20 +219,22 @@ def extract_traefik_routes(runai: Path, names: dict[str, str], links: dict) -> N
 
 def extract_crds(runai: Path) -> list[dict]:
     crds = []
-    for folder in CLUSTER_CRDS:
-        for f in sorted((runai / folder).glob("*.yaml")):
-            text = f.read_text(encoding="utf-8", errors="replace")
-            if "kind: CustomResourceDefinition" not in text:
-                continue
-            group = re.search(r"^\s+group:\s*(\S+)", text, re.M)
-            kind = re.search(r"^\s+names:\s*\n(?:\s+\S.*\n)*?\s+kind:\s*(\S+)", text, re.M)
-            scope = re.search(r"^\s+scope:\s*(\S+)", text, re.M)
-            crds.append({
-                "kind": kind.group(1) if kind else f.stem,
-                "group": group.group(1) if group else "",
-                "scope": scope.group(1) if scope else "",
-                "file": f.relative_to(runai).as_posix(),
-            })
+    for f in sorted((runai / CRD_UPGRADER).glob("*.yaml")):
+        text = f.read_text(encoding="utf-8", errors="replace")
+        if "kind: CustomResourceDefinition" not in text:
+            continue
+        group = re.search(r"^\s+group:\s*(\S+)", text, re.M)
+        kind = re.search(r"^\s+names:\s*\n(?:\s+\S.*\n)*?\s+kind:\s*(\S+)", text, re.M)
+        scope = re.search(r"^\s+scope:\s*(\S+)", text, re.M)
+        crds.append({
+            "kind": kind.group(1) if kind else f.stem,
+            "group": group.group(1) if group else "",
+            "scope": scope.group(1) if scope else "",
+            "file": f.relative_to(runai).as_posix(),
+            "inChart": any((runai / folder / f.name).is_file() for folder in CHART_CRDS),
+        })
+    if not crds:
+        raise BuildError(f"no CRDs found in {CRD_UPGRADER}")
     return sorted(crds, key=lambda c: (c["group"], c["kind"]))
 
 

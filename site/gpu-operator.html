@@ -33,7 +33,7 @@
 <p class="hint">The drawing is wide: scroll it sideways.</p>
 <figure>
 <div class="scroll">
-<svg class="dia" viewBox="0 0 1000 550" role="img" aria-label="The GPU Operator's device plugin and MIG manager give nodes GPU capacity that the KAI scheduler places pods on. GPU Feature Discovery labels and gpu.deploy labels are read by cluster-sync. The DCGM exporter's Service is found by the Run:ai operator for dependency checks, and its metrics are scraped by the Run:ai Prometheus. cluster-sync and Prometheus pass these on to the control plane.">
+<svg class="dia" viewBox="0 0 1000 550" role="img" aria-label="The GPU Operator's device plugin and MIG manager give nodes GPU capacity that the KAI scheduler places pods on. GPU Feature Discovery labels are read by cluster-sync and status-updater, and gpu.deploy labels by cluster-sync when its per-node check is on. The DCGM exporter's Service is found by the Run:ai operator for dependency checks, and its metrics are scraped by the Run:ai Prometheus. cluster-sync and Prometheus pass these on to the control plane.">
 <defs>
 <marker id="g1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk"/></marker>
 <marker id="g2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mko"/></marker>
@@ -55,11 +55,11 @@
 <path class="ln" d="M264 154H438" marker-end="url(#g1)"/><text class="lbl" x="352" y="147" text-anchor="middle">MIG capacity</text>
 <path class="ln" d="M264 230H438" marker-end="url(#g1)"/><text class="lbl" x="352" y="223" text-anchor="middle">node labels</text>
 <path class="ln" d="M264 294H438" marker-end="url(#g1)"/><text class="lbl" x="352" y="287" text-anchor="middle">gpu.deploy.* labels</text>
-<path class="ln" d="M264 396H438" marker-end="url(#g1)"/><text class="lbl" x="352" y="389" text-anchor="middle">finds the Service</text>
+<path class="ln" d="M264 396H438" marker-end="url(#g1)"/><text class="lbl" x="352" y="389" text-anchor="middle">its Service</text>
 <path class="ln" d="M264 424H352V492H438" marker-end="url(#g1)"/><text class="lbl" x="344" y="470" text-anchor="end">metrics</text>
 
 <rect class="bx" x="440" y="64" width="260" height="116" rx="8"/><text class="bt" x="452" y="86">KAI scheduler</text><text class="bs" x="452" y="108">places pods against nvidia.com/gpu</text><text class="bs" x="452" y="126">and nvidia.com/mig-* capacity</text><text class="bs" x="452" y="152">fractions are KAI's own; they need</text><text class="bs" x="452" y="170">GPU Operator 26.7.1+, driver r615+</text>
-<rect class="bx" x="440" y="204" width="260" height="116" rx="8"/><text class="bt" x="452" y="226">cluster-sync</text><text class="bs" x="452" y="248">GPU type, memory, count per node</text><text class="bs" x="452" y="274">flags NVIDIA nodes that lack the</text><text class="bs" x="452" y="292">toolkit or the DCGM exporter</text>
+<rect class="bx" x="440" y="204" width="260" height="116" rx="8"/><text class="bt" x="452" y="226">cluster-sync</text><text class="bs" x="452" y="248">GPU type, memory, count per node</text><text class="bs" x="452" y="274">opt-in: flags nodes that lack the</text><text class="bs" x="452" y="292">toolkit or the DCGM exporter</text>
 <rect class="bx" x="440" y="368" width="260" height="72" rx="8"/><text class="bt" x="452" y="390">Run:ai operator</text><text class="bs" x="452" y="410">checks the Service and 3 metrics,</text><text class="bs" x="452" y="428">writes gpu-stack to runai-public</text>
 <rect class="bx" x="440" y="464" width="260" height="56" rx="8"/><text class="bt" x="452" y="486">Run:ai Prometheus</text><text class="bs" x="452" y="506">ServiceMonitor, runai_dcgm_* rules</text>
 
@@ -73,7 +73,7 @@
 <path class="trk" d="M700 492H800" marker-end="url(#g2)"/><text class="lbl o" x="751" y="484" text-anchor="middle">remote-write</text>
 </svg>
 </div>
-<figcaption>Arrows follow the data, from what the GPU Operator publishes to the Run:ai component that reads it. Orange marks links the cluster opens toward the control plane. Local dev puts a simulated stack, fake-gpu-operator, in the GPU Operator's place.</figcaption>
+<figcaption>Arrows go from what the GPU Operator provides to the Run:ai component that uses it; the Run:ai side does the reading, as the table below shows. Orange marks links the cluster opens toward the control plane. Local dev puts a simulated stack, fake-gpu-operator, in the GPU Operator's place.</figcaption>
 </figure>
 </div>
 </section>
@@ -87,9 +87,9 @@
 <tbody>
 <tr><td data-l="Output"><code>nvidia.com/gpu</code> resource</td><td data-l="Made by">device plugin</td><td data-l="Read by">KAI scheduler, from node capacity; status-updater, from pod requests</td><td data-l="Used for">placing GPU pods and counting what each workload holds</td></tr>
 <tr><td data-l="Output"><code>nvidia.com/mig-&lt;g&gt;g.&lt;gb&gt;gb</code> resources</td><td data-l="Made by">device plugin, after the MIG manager splits a GPU</td><td data-l="Read by">KAI scheduler, status-updater</td><td data-l="Used for">MIG workloads and their allocation</td></tr>
-<tr><td data-l="Output"><code>nvidia.com/gpu.product</code>, <code>.memory</code>, <code>.count</code> labels</td><td data-l="Made by">GPU Feature Discovery</td><td data-l="Read by">cluster-sync</td><td data-l="Used for">GPU type, memory and count on each node in the UI and API</td></tr>
-<tr><td data-l="Output"><code>nvidia.com/gpu.clique</code> label</td><td data-l="Made by">GPU Feature Discovery, GPU Operator 25.3+</td><td data-l="Read by">cluster-sync</td><td data-l="Used for">Multi-Node NVLink domains, such as GB200</td></tr>
-<tr><td data-l="Output"><code>nvidia.com/gpu.deploy.container-toolkit</code>, <code>.dcgm-exporter</code> labels</td><td data-l="Made by">GPU Operator</td><td data-l="Read by">cluster-sync</td><td data-l="Used for">node readiness: is the stack on this node?</td></tr>
+<tr><td data-l="Output"><code>nvidia.com/gpu.product</code>, <code>.memory</code>, <code>.count</code> labels</td><td data-l="Made by">GPU Feature Discovery</td><td data-l="Read by">cluster-sync; status-updater (product and memory)</td><td data-l="Used for">GPU type, memory and count on each node in the UI and API. status-updater uses <code>.memory</code> to size GPU-memory fractions and <code>.product</code> to work out MIG compute portions; a MIG pod on a node without <code>.product</code> fails that calculation.</td></tr>
+<tr><td data-l="Output"><code>nvidia.com/gpu.clique</code> label</td><td data-l="Made by">GPU Feature Discovery, GPU Operator 25.3+</td><td data-l="Read by">cluster-sync, indirectly</td><td data-l="Used for">Multi-Node NVLink domains, such as GB200. cluster-sync first reads the node annotation <code>gpuNetworkAccelerationLabelKey</code>, which names the label that holds the domain (node pools have a setting of the same name). Only when that label is <code>nvidia.com/gpu.clique</code> does it split the value <code>&lt;domain&gt;.&lt;clique&gt;</code>; otherwise the whole value is the domain.</td></tr>
+<tr><td data-l="Output"><code>nvidia.com/gpu.deploy.container-toolkit</code>, <code>.dcgm-exporter</code> labels</td><td data-l="Made by">GPU Operator</td><td data-l="Read by">cluster-sync, only with its per-node check on (off by default)</td><td data-l="Used for">node readiness: is the stack on this node?</td></tr>
 <tr><td data-l="Output">DCGM exporter Service</td><td data-l="Made by">GPU Operator</td><td data-l="Read by">Run:ai operator</td><td data-l="Used for">dependency checks, and the ServiceMonitor it creates</td></tr>
 <tr><td data-l="Output"><code>DCGM_FI_DEV_GPU_UTIL</code>, <code>DCGM_FI_DEV_FB_USED</code>, <code>DCGM_FI_DEV_FB_FREE</code></td><td data-l="Made by">DCGM exporter</td><td data-l="Read by">Run:ai Prometheus</td><td data-l="Used for">utilization and memory per GPU and workload, idle-GPU timeouts</td></tr>
 </tbody>
@@ -103,12 +103,14 @@
 <div>
 <h2>How Run:ai checks for it</h2>
 <ul>
-<li><b>Every reconcile.</b> The operator looks for a Service labelled <code>app</code> or <code>app.kubernetes.io/name</code> = <code>nvidia-dcgm-exporter</code>, <code>dcgm-exporter</code> or <code>nvidia-dcgm-exporter-dra</code>. None, or more than one, is logged and sets the RunaiConfig condition <code>DependenciesFulfilled</code> to False. Reconciliation carries on.</li>
+<li><b>Every reconcile.</b> The operator looks in every namespace for a Service labelled <code>app</code> = <code>nvidia-dcgm-exporter</code>, <code>dcgm-exporter</code> or <code>nvidia-dcgm-exporter-dra</code>, or <code>app.kubernetes.io/name</code> = <code>nvidia-dcgm-exporter</code> or <code>dcgm-exporter</code>. That is five label pairs: the <code>-dra</code> value counts only under <code>app</code>. None, or more than one, is logged and sets the RunaiConfig condition <code>DependenciesFulfilled</code> to False. Reconciliation carries on.</li>
 <li><b>The required dependency <code>gpu-stack</code>.</b> The same lookup decides it in <code>runai-public</code>. With the Service found, the operator fetches its metrics and looks for the three DCGM fields above. Missing fields mark only the sub-component <code>nvidia-metrics</code>; <code>gpu-stack</code> stays available.</li>
 <li><b>Fractions count too.</b> <code>gpu-stack</code> also turns unavailable when KAI's <code>GpuFractioningConfig</code> reports Ready=False. That check is KAI's; the docs tie fractions to GPU Operator 26.7.1+, driver r615+ and the NRI plugin turned off.</li>
-<li><b>Per node.</b> On nodes that Node Feature Discovery marks as NVIDIA (<code>feature.node.kubernetes.io/pci-10de.present=true</code>), cluster-sync wants the two <code>gpu.deploy.*</code> labels set to true, or the matching pods running there. If not, the node gets the condition <code>MissingNvidiaContainerToolkit</code> or <code>MissingNvidiaDcgmExporter</code>.</li>
+<li><b>Per node, if you turn it on.</b> This check is off by default (RunaiConfig <code>cluster-sync.enableNodeNvidiaComponentsReadiness</code>). When it's on, on nodes that Node Feature Discovery marks as NVIDIA (<code>feature.node.kubernetes.io/pci-10de.present=true</code>), cluster-sync wants the two <code>gpu.deploy.*</code> labels set to true, or the matching pods running there. If not, the node gets the condition <code>MissingNvidiaContainerToolkit</code> or <code>MissingNvidiaDcgmExporter</code>. Nothing checks the driver itself.</li>
 </ul>
-<p>The docs ask for the GPU Operator in its default <code>gpu-operator</code> namespace; otherwise set <code>clusterConfig.global.nvidiaDcgmExporter.namespace</code>.</p>
+<p>The docs ask for the GPU Operator in its default <code>gpu-operator</code> namespace, or else for setting <code>clusterConfig.global.nvidiaDcgmExporter.namespace</code>. In the code that setting is never read. The operator searches every namespace for the DCGM Service and points its ServiceMonitor at whichever namespace it found it in.</p>
+<h3>GPUCluster (DRA) mode</h3>
+<p>GPU Operator 26.7 adds a <code>GPUCluster</code> mode for new installations, in which its DRA driver replaces the device plugin. According to the Run:ai docs, in that mode GPU fractions aren't supported, node GPU details appear only if GPU Feature Discovery is deployed separately, and <code>nvidia.com/gpu</code> requests need extended-resource translation (Kubernetes 1.37 or later). In the code, the only trace of this mode is the <code>nvidia-dcgm-exporter-dra</code> Service label above.</p>
 </div>
 <div>
 <h2>What breaks without it</h2>
@@ -117,8 +119,8 @@
 <thead><tr><th>Missing</th><th>Effect</th></tr></thead>
 <tbody>
 <tr><td data-l="Missing">Device plugin</td><td data-l="Effect"><span class="no">GPU workloads stay pending:</span> no node has GPU capacity for KAI to place them on. CPU-only workloads still run.</td></tr>
-<tr><td data-l="Missing">Driver or container toolkit</td><td data-l="Effect"><span class="no">The node's GPUs are unusable.</span> cluster-sync flags it with <code>MissingNvidiaContainerToolkit</code>.</td></tr>
-<tr><td data-l="Missing">GPU Feature Discovery</td><td data-l="Effect"><span class="no">Nodes lose their GPU details:</span> no type, memory or NVLink domain in the UI and API.</td></tr>
+<tr><td data-l="Missing">Driver or container toolkit</td><td data-l="Effect"><span class="no">The node's GPUs are unusable.</span> Run:ai checks only the toolkit, and only with the opt-in per-node check, which flags the node <code>MissingNvidiaContainerToolkit</code>. A missing driver isn't detected as such.</td></tr>
+<tr><td data-l="Missing">GPU Feature Discovery</td><td data-l="Effect"><span class="no">Nodes lose their GPU details:</span> no type, memory or NVLink domain in the UI and API. status-updater can't size GPU-memory fractions, and MIG pods fail its calculation.</td></tr>
 <tr><td data-l="Missing">DCGM exporter</td><td data-l="Effect"><span class="no">No GPU metrics:</span> no utilization or memory charts and no idle-GPU timeouts. <code>DependenciesFulfilled</code> is False and the cluster shows MissingPrerequisites.</td></tr>
 <tr><td data-l="Missing">Its CRDs</td><td data-l="Effect"><span class="yes">Nothing in Run:ai:</span> it never reads ClusterPolicy or NVIDIADriver.</td></tr>
 </tbody>
@@ -173,14 +175,14 @@ kubectl -n runai get configmap runai-public -o yaml | grep -A12 gpu-stack</code>
 <div class="wrap">
 <h2>Where to read the code</h2>
 <ul class="src">
-<li><code>go-operator/pkg/controller-utils/dependency_checkers.go</code><span>finding the DCGM Service and checking its three metrics</span></li>
-<li><code>go-operator/internal/run/operands/runai-public/resources/configmaps/runai_public.go</code><span>getGpuStackStatus: nvidia plus gpu-fractioning</span></li>
-<li><code>go-operator/pkg/controller-utils/gpu_fractioning_checker.go</code><span>KAI's GpuFractioningConfig readiness</span></li>
-<li><code>go-operator/controllers/run/utils.go</code><span>checkDependencies: the reconcile-time check</span></li>
-<li><code>runai-cluster/cluster/cluster-sync/pkg/handlers/parsers/node_parser.go</code><span>GPU labels and the per-node readiness conditions</span></li>
-<li><code>runai-cluster/cluster/status-updater/pkg/controllers/metadata_calculator/pod/gpu_resources.go</code><span>whole GPUs and MIG profiles per pod</span></li>
-<li><code>go-operator/internal/run/operands/templates/resources/service_monitors</code><span>the DCGM exporter ServiceMonitor</span></li>
-<li><code>docs/installation-and-configuration/installation/install-using-helm/prerequisites-and-features.md</code><span>versions for NVLink and GPU fractions</span></li>
+<li><code>runai-cluster/cluster/go-operator/pkg/controller-utils/dependency_checkers.go</code><span>finding the DCGM Service and checking its three metrics</span></li>
+<li><code>runai-cluster/cluster/go-operator/internal/run/operands/runai-public/resources/configmaps/runai_public.go</code><span>getGpuStackStatus: nvidia plus gpu-fractioning</span></li>
+<li><code>runai-cluster/cluster/go-operator/pkg/controller-utils/gpu_fractioning_checker.go</code><span>KAI's GpuFractioningConfig readiness</span></li>
+<li><code>runai-cluster/cluster/go-operator/controllers/run/utils.go</code><span>checkDependencies: the reconcile-time check</span></li>
+<li><code>runai-cluster/cluster/cluster-sync/pkg/handlers/parsers/node_parser.go</code><span>GPU labels, the NVLink lookup and the per-node readiness conditions</span></li>
+<li><code>runai-cluster/cluster/status-updater/pkg/controllers/metadata_calculator/pod/gpu_resources.go</code><span>whole GPUs, fractions and MIG profiles per pod, from the GPU labels</span></li>
+<li><code>runai-cluster/cluster/go-operator/internal/run/operands/templates/resources/service_monitors</code><span>the DCGM exporter ServiceMonitor</span></li>
+<li><code>docs/installation-and-configuration/installation/install-using-helm/prerequisites-and-features.md</code><span>versions for NVLink and GPU fractions, and GPUCluster mode</span></li>
 </ul>
 </div>
 </section>

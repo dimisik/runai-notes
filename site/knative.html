@@ -109,7 +109,7 @@
 <li>The operator looks in <code>knative-serving</code> for a Deployment or DaemonSet whose name contains <code>controller</code>. Found, the optional dependency <code>knative</code> is available, if the flags below agree.</li>
 <li>In <code>config-features</code>, <code>kubernetes.podspec-schedulername</code> and <code>kubernetes.podspec-affinity</code> must be <code>enabled</code>. Knative rejects pod specs that use those fields otherwise, and every Run:ai Knative Service names <code>runai-scheduler</code>. Nine other flags are reported one by one.</li>
 <li>Also reported: <code>enable-scale-to-zero</code> in <code>config-autoscaler</code>, anything named like <code>autoscaler…hpa</code> or <code>kourier…gateway</code> in any namespace, and the external domain in <code>config-domain</code>.</li>
-<li>cluster-sync sends it to the control plane. Before composing an inference workload, the workloads service reads it; if a check fails on cached data, it asks the cluster again once before refusing.</li>
+<li>cluster-sync sends it to the control plane, where cluster-service keeps it with the cluster's record. Before composing an inference workload, the workloads service reads that record from a local cache. If a check fails on cached data, it fetches the record from cluster-service once more, skipping the cache, before refusing. It never contacts the cluster itself.</li>
 </ul>
 </div>
 </div>
@@ -158,7 +158,7 @@
 <div class="wrap two">
 <div>
 <h2>Try it in local dev</h2>
-<p><code>local-dev.sh</code> doesn't install Knative, so inference is refused out of the box. Add it the way the docs' cluster-local example does, trimmed to the flags Run:ai checks, and watch <code>knative</code> in <code>runai-public</code> flip to available.</p>
+<p><code>local-dev.sh</code> doesn't install Knative, so inference is refused out of the box. Add it the way the docs' cluster-local example does, with the feature flags trimmed to the ones Run:ai checks, and watch <code>knative</code> in <code>runai-public</code> flip to available.</p>
 <p>Replace <code>{VERSION}</code> with a knative-operator release in the supported Serving range of the support matrix.</p>
 </div>
 <div>
@@ -185,7 +185,9 @@ spec:
     domain:
       svc.cluster.local: ""
     network:
+      domainTemplate: '{{.Name}}.{{.Namespace}}.{{.Domain}}'
       ingress-class: kourier.ingress.networking.knative.dev
+      default-external-scheme: http
     observability:
       metrics-protocol: "prometheus"
       request-metrics-protocol: "http/protobuf"
@@ -206,15 +208,16 @@ kubectl -n runai get configmap runai-public -o yaml | grep -A30 'knative:'</code
 <div class="wrap">
 <h2>Where to read the code</h2>
 <ul class="src">
-<li><code>go-operator/internal/run/operands/knative/status.go</code><span>GetKnativeStatus: controller, feature flags, hpa, kourier, domain</span></li>
-<li><code>go-operator/internal/run/consts/knative_consts.go</code><span>which feature flags are required</span></li>
-<li><code>go-operator/internal/run/operands/knative/resources/service_monitors.go</code><span>ServiceMonitors for Knative's components</span></li>
-<li><code>runai-cluster/common/cluster-capabilities/checker/clusterCache.go</code><span>how the control plane reads the knative status</span></li>
+<li><code>runai-cluster/cluster/go-operator/internal/run/operands/knative/status.go</code><span>GetKnativeStatus: controller, feature flags, hpa, kourier, domain</span></li>
+<li><code>runai-cluster/cluster/go-operator/internal/run/consts/knative_consts.go</code><span>which feature flags are required</span></li>
+<li><code>runai-cluster/cluster/go-operator/internal/run/operands/knative/resources/service_monitors.go</code><span>ServiceMonitors for Knative's components</span></li>
+<li><code>runai-cluster/common/cluster-capabilities/checker/clusterCache.go</code><span>how the control plane reads the knative status from its cache</span></li>
+<li><code>runai-cluster/common/cluster-capabilities/checker/checker.go</code><span>FetchClusterConfigurationSyncAndStore: the one fresh read from cluster-service</span></li>
 <li><code>control-plane/workloads/pkg/services_utils/inference.go</code><span>CheckKnativeAvailable and the 400 messages</span></li>
 <li><code>control-plane/workloads/pkg/services_crud/any_workload_submitter_inference.go</code><span>composes the Knative Service, submits it to workloads-manager</span></li>
 <li><code>runai-cluster/cluster/agent/pkg/handlers/workloads_v2_handler.go</code><span>pulls updates, wrapWithWorkloadRunner</span></li>
 <li><code>control-plane/workloads-and-policies/composer/composer_v2/inference_workloads</code><span>the Knative Service the composer builds</span></li>
-<li><code>go-operator/internal/run/operands/prometheus/resources/prometheuses.go</code><span>shouldEnableOTLPReceiver</span></li>
+<li><code>runai-cluster/cluster/go-operator/internal/run/operands/prometheus/resources/prometheuses.go</code><span>shouldEnableOTLPReceiver</span></li>
 <li><code>docs/installation-and-configuration/installation/install-using-helm/prerequisites-and-features.md</code><span>Standard Inference: install steps and full flag list</span></li>
 </ul>
 </div>

@@ -104,7 +104,11 @@
 
   function originText(link) {
     if (link.origin !== 'extracted') return 'traced by hand';
-    return link.evidence.some((ev) => ev.file && ev.file.endsWith('.go')) ? 'read from Go code' : 'read from the chart';
+    const files = link.evidence.filter((ev) => ev.file).map((ev) => ev.file);
+    const code = files.some((f) => f.endsWith('.go'));
+    const chart = files.some((f) => !f.endsWith('.go'));
+    if (code && chart) return 'read from the chart and Go code';
+    return code ? 'read from Go code' : 'read from the chart';
   }
 
   // ---- data -------------------------------------------------------------
@@ -361,7 +365,8 @@
         h('td', { 'data-l': 'Kind' }, crd.kind),
         h('td', { 'data-l': 'API group' }, h('code', {}, crd.group)),
         h('td', { 'data-l': 'Scope' }, crd.scope),
-        h('td', { 'data-l': 'Defined in' }, h('a', { href: repoUrl(crd.file) }, shortPath(crd.file))),
+        h('td', { 'data-l': 'In the chart too' }, crd.inChart ? 'yes' : 'no'),
+        h('td', { 'data-l': 'Applied from' }, h('a', { href: repoUrl(crd.file) }, shortPath(crd.file))),
       ]));
     }
   }

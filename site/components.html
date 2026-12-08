@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Run:ai components and connections</title>
-<meta name="claude:search" content="An inventory of every NVIDIA Run:ai component on the control plane and the cluster, built from the open-source run-ai code: what each one is, how it runs, who deploys it, and what it talks to. Pick a component to see its neighbours; every link cites the file that proves it. Also lists the cluster chart's custom resources.">
+<meta name="claude:search" content="An inventory of every NVIDIA Run:ai component on the control plane and the cluster, built from the open-source run-ai code: what each one is, how it runs, who deploys it, and what it talks to. Pick a component to see its neighbours; every link cites the file that proves it. Also lists the custom resources the cluster install applies.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -19,9 +19,9 @@
 <h1>Components and connections</h1>
 <p class="lead">Every component of a Run:ai install, on both sides, and what each one talks to. Pick a component to see its neighbours. Each link cites the file in the run-ai code that shows it; most were read straight from the chart templates and service code.</p>
 <div class="verdict">
-<div><b data-count="components">80 components</b><span>control plane, cluster, and the prerequisites they lean on</span></div>
-<div><b data-count="links">223 links</b><span data-count="extracted">156 read from the chart and code, the rest traced by hand</span></div>
-<div><b data-count="crds">13 custom resources</b><span>defined by the cluster chart</span></div>
+<div><b data-count="components">83 components</b><span>control plane, cluster, and the prerequisites they lean on</span></div>
+<div><b data-count="links">251 links</b><span data-count="extracted">158 read from the chart and code, 93 traced by hand</span></div>
+<div><b data-count="crds">16 custom resources</b><span>applied by the cluster install</span></div>
 </div>
 </div>
 </header>
@@ -90,11 +90,12 @@
 
 <section id="crds" class="band">
 <div class="wrap">
-<h2>Custom resources in the cluster chart</h2>
-<p>These are Run:ai's own resource types. KAI, KAI Resource Management and Karta install theirs (Queue, PodGroup, BindRequest, SchedulingShard, Project, Department, Karta and others) from their own charts.</p>
+<h2>Custom resources the cluster install applies</h2>
+<p>These CRDs don't come from the chart's templates. Before every install and upgrade, the <code>runai-crd-upgrader</code> hook Job applies the 16 CRDs baked into its image and waits until each is served. The chart also carries copies of 13 of them in a <code>crds</code> subchart, but renders that only with <code>development.includeCRDsInReleaseManifest</code>, which is off by default. The other three are the installation <code>Cluster</code>, <code>ResourceInterface</code> and <code>Karta</code>.</p>
+<p>KAI and KAI Resource Management install their own types (Queue, PodGroup, BindRequest, SchedulingShard, Project, Department and others) from their own charts.</p>
 <div class="scroll">
 <table class="stack">
-<thead><tr><th>Kind</th><th>API group</th><th>Scope</th><th>Defined in</th></tr></thead>
+<thead><tr><th>Kind</th><th>API group</th><th>Scope</th><th>In the chart too</th><th>Applied from</th></tr></thead>
 <tbody id="crd-rows"></tbody>
 </table>
 </div>
@@ -118,7 +119,8 @@
 <ul>
 <li>Calls every controller makes to the Kubernetes API server. It appears only where it calls an admission webhook.</li>
 <li>Retired and transitional pieces that the operator now only deletes, such as researcher-service and mps-server.</li>
-<li>The inside of KAI, KAI Resource Management and Workload Map. Their links cite those projects' docs, which the script can't check.</li>
+<li>The inside of KAI, KAI Resource Management and Workload Map. Their links cite those projects' docs and code, which the script can't check.</li>
+<li>Pieces that run only in some installs or in other ways: the <code>legacy-workload-cleanup</code> upgrade Job, <code>nmc-mgmt-prometheus</code> (dual-cluster NMC mode only), the <code>oauth2-proxy</code> sidecar added to workloads that require login, and <code>runai-installer</code> and <code>runai-mcp-server</code>, which aren't part of the two Helm charts. The control-plane chart's <code>disableIstioSidecarInjection</code> setting is left out too: it is a check at render time, with no pod of its own.</li>
 <li>Line numbers come from the checkout the data was built from. On GitHub's main branch they may have moved.</li>
 </ul>
 <pre><code>make inventory RUNAI=../run-ai-main   # rebuild the data

@@ -15,7 +15,7 @@
 <header class="band top">
 <div class="wrap">
 <h1>Prometheus in Run:ai</h1>
-<p class="lead">A hard prerequisite, at two levels. The cluster operator watches Prometheus Operator resource types from the moment it starts, so without them it is expected not to start at all. With them, it creates its own Prometheus in <code>runai</code>, and every feature that measures, reports or reacts to usage reads from that instance.</p>
+<p class="lead">A hard prerequisite, at two levels. The cluster operator watches Prometheus Operator resource types from the moment it starts, so without them it is expected not to start at all. With them, it creates its own Prometheus in <code>runai</code>, and every Run:ai feature that measures, reports or reacts to usage reads from that instance. KAI's time-based fair share is the exception: it keeps its own.</p>
 <div class="verdict">
 <div><b>Required</b><span>for every install, per the docs; built in on OpenShift</span></div>
 <div><b>Checked twice</b><span>a Deployment lookup on every reconcile, then the Run:ai Prometheus version</span></div>
@@ -33,7 +33,7 @@
 <p class="hint">The drawing is wide: scroll it sideways.</p>
 <figure>
 <div class="scroll">
-<svg class="dia" viewBox="0 0 1000 480" role="img" aria-label="The Run:ai Prometheus in the runai namespace scrapes Run:ai exporters, kube-state-metrics and the DCGM exporter, and receives Knative request metrics over OTLP. It remote-writes to the control plane's Thanos. runtime-rules, the KAI scheduler and the operator's dependency check query it. The Prometheus Operator you install runs it.">
+<svg class="dia" viewBox="0 0 1000 480" role="img" aria-label="The Run:ai Prometheus in the runai namespace scrapes Run:ai exporters, kube-state-metrics and the DCGM exporter, and receives Knative request metrics over OTLP. It remote-writes to the control plane's Thanos. runtime-rules and the operator's dependency check query it; the KAI scheduler does not, it reads KAI's own usage Prometheus. The Prometheus Operator you install runs it.">
 <defs>
 <marker id="p1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk"/></marker>
 <marker id="p2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mko"/></marker>
@@ -56,23 +56,22 @@
 <text class="zt" x="350" y="78">Run:ai Prometheus</text>
 <text class="bs" x="350" y="100">a Prometheus CR in runai, made by the operator</text>
 <path class="ln g" d="M350 116H650"/>
-<text class="bs" x="350" y="142">432 recording rules, all runai_*</text>
-<text class="bs" x="350" y="166">PrometheusRule runai-accounting for KAI</text>
+<text class="bs" x="350" y="142">432 runai_* recording rules, 19 alerts</text>
+<text class="bs" x="350" y="166">skips anything labelled for KAI accounting</text>
 <text class="bs" x="350" y="190">ServiceMonitor for the DCGM exporter</text>
 <text class="bs" x="350" y="214">OTLP receiver, only when Knative is present</text>
 <text class="bs" x="350" y="238">scrapes runai, monitoring, project namespaces</text>
 <text class="bs" x="350" y="262">remote-write auth from the cluster config</text>
-<text class="bs" x="350" y="300">also: ConfigMap, service account, CA Secret,</text>
-<text class="bs" x="350" y="318">Service, all owned by the operator</text>
+<text class="bs" x="350" y="300">also a service account and remote-write Secret</text>
+<text class="bs" x="350" y="318">OpenShift default: no CR, uses the built-in one</text>
 
 <path class="trk" d="M670 90H748" marker-end="url(#p2)"/><text class="lbl o" x="710" y="82" text-anchor="middle">remote-write</text>
 <path class="ln" d="M750 176H672" marker-end="url(#p1)"/><text class="lbl" x="710" y="169" text-anchor="middle">queries</text>
-<path class="ln" d="M750 248H672" marker-end="url(#p1)"/><text class="lbl" x="710" y="241" text-anchor="middle">queries</text>
 <path class="ln" d="M750 320H672" marker-end="url(#p1)"/><text class="lbl" x="710" y="313" text-anchor="middle">version</text>
 
 <rect class="bx" x="750" y="48" width="230" height="84" rx="8"/><text class="bt" x="762" y="70">Control plane</text><text class="bs" x="762" y="90">Thanos receive, then</text><text class="bs" x="762" y="106">metrics-service: charts,</text><text class="bs" x="762" y="122">metrics API, usage reports</text>
 <rect class="bx" x="750" y="148" width="230" height="56" rx="8"/><text class="bt" x="762" y="170">runtime-rules</text><text class="bs" x="762" y="190">idle-GPU timeouts</text>
-<rect class="bx" x="750" y="220" width="230" height="56" rx="8"/><text class="bt" x="762" y="242">KAI scheduler</text><text class="bs" x="762" y="262">accounting rule, usage history</text>
+<rect class="bx dash" x="750" y="220" width="230" height="56" rx="8"/><text class="bt" x="762" y="242">KAI scheduler: not a reader</text><text class="bs" x="762" y="262">uses KAI's own usage-prometheus</text>
 <rect class="bx" x="750" y="292" width="230" height="56" rx="8"/><text class="bt" x="762" y="314">Dependency check</text><text class="bs" x="762" y="334">build info → "prometheus"</text>
 
 <path class="trk" d="M865 348V386" marker-end="url(#p2)"/><text class="lbl o" x="875" y="372">via cluster-sync</text>
@@ -94,7 +93,9 @@
 <div>
 <h2>Two layers: one you install, one Run:ai creates</h2>
 <p>The Prometheus Operator and its CRDs (<code>monitoring.coreos.com</code>) are yours to install. The docs use kube-prometheus-stack; <code>local-dev.sh</code> installs it as <code>prometheus-operator</code> in <code>monitoring</code>, trimmed to Prometheus and kube-state-metrics. On OpenShift, the built-in monitoring stands in.</p>
-<p>The Run:ai operator then creates its own Prometheus in <code>runai</code>: a Prometheus custom resource with its ConfigMap, service account, remote-write auth Secret, CA Secret, PrometheusRules and Service. That instance is the one Run:ai features use: the Knative example in the docs sends request metrics to <code>prometheus-operated.runai</code>.</p>
+<p>The Run:ai operator then creates its own Prometheus in <code>runai</code>: a Prometheus custom resource with a service account, a remote-write auth Secret and the PrometheusRules. The Prometheus Operator adds its usual <code>prometheus-operated</code> Service; Run:ai creates its own Service and CA Secret only in the dual-cluster NMC mode. That instance is the one Run:ai features use: the Knative example in the docs sends request metrics to <code>prometheus-operated.runai</code>.</p>
+<p>On OpenShift the default is different. <code>prometheus.openshift.useBuiltInPrometheus</code> defaults to true, and then Run:ai creates no Prometheus at all. It adds its remote-write settings to the <code>cluster-monitoring-config</code> ConfigMap in <code>openshift-monitoring</code>, which it leaves in place on uninstall, and the dependency check skips the version lookup. Setting it to false gives OpenShift the same dedicated Prometheus as everywhere else.</p>
+<p>KAI is separate. The Run:ai Prometheus ignores rules and ServiceMonitors labelled for KAI accounting. For time-based fair share, the KAI operator runs its own Prometheus, which KAI's Service calls <code>usage-prometheus</code>. It loads the <code>runai-accounting</code> rule that the Run:ai operator writes, and the KAI scheduler reads usage history from it.</p>
 <h3>How Run:ai decides it's there</h3>
 <ul>
 <li>The operator finds the Prometheus Operator by looking for a Deployment or DaemonSet named like <code>prometheus…operator</code> or <code>rancher-monitoring…operator</code>, and adds that namespace to the scrape list. On OpenShift it uses <code>openshift-monitoring</code> without looking. It repeats the lookup on every reconcile: a miss is logged and sets the RunaiConfig condition <code>DependenciesFulfilled</code> to False, and reconciliation carries on.</li>
@@ -122,7 +123,7 @@
 <tr><td data-l="Feature">GPU and workload charts, metrics API</td><td data-l="Without Prometheus"><span class="no">Stops.</span> Nothing is remote-written to Thanos.</td></tr>
 <tr><td data-l="Feature">Scheduled usage reports</td><td data-l="Without Prometheus"><span class="no">Stops.</span> metrics-service builds them from Thanos.</td></tr>
 <tr><td data-l="Feature">Idle-GPU timeouts</td><td data-l="Without Prometheus"><span class="no">Stops.</span> runtime-rules queries <code>runai_gpu_idle_seconds_per_workload</code>.</td></tr>
-<tr><td data-l="Feature">KAI accounting and usage history</td><td data-l="Without Prometheus"><span class="no">Stops.</span> The <code>runai-accounting</code> rule and the optional historical-usage Prometheus.</td></tr>
+<tr><td data-l="Feature">Time-based fair share (KAI)</td><td data-l="Without Prometheus"><span class="no">Stops</span> without the Prometheus Operator: KAI keeps usage history in its own Prometheus, which is a Prometheus resource too. A broken Run:ai Prometheus doesn't affect it.</td></tr>
 <tr><td data-l="Feature">Inference request metrics</td><td data-l="Without Prometheus"><span class="no">Stops.</span> Knative's OTLP target is the Run:ai Prometheus.</td></tr>
 <tr><td data-l="Feature">Submission, sync, quota-based scheduling</td><td data-l="Without Prometheus"><span class="yes">Keeps going</span>, as long as the operator itself started: none of it queries Prometheus in the code traced here.</td></tr>
 </tbody>
@@ -149,8 +150,15 @@ kubectl -n runai logs deploy/runai-operator --tail=50
 
 # Add the prerequisite the way local-dev.sh does
 helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
-helm install prometheus-operator prometheus-community/kube-prometheus-stack \
-  -n monitoring --create-namespace --set grafana.enabled=false
+helm upgrade --install prometheus-operator prometheus-community/kube-prometheus-stack \
+  --namespace monitoring --create-namespace \
+  --set grafana.enabled=false \
+  --set alertmanager.enabled=false \
+  --set nodeExporter.enabled=false \
+  --set kubeStateMetrics.enabled=true \
+  --set prometheus.prometheusSpec.serviceMonitorSelectorNilUsesHelmValues=false \
+  --set prometheus.prometheusSpec.podMonitorSelectorNilUsesHelmValues=false \
+  --wait --timeout 5m
 
 # The operator's own verdict, then what it reports to the control plane
 kubectl -n runai get runaiconfig -o yaml | grep -B2 -A4 DependenciesFulfilled
@@ -164,12 +172,15 @@ kubectl -n runai get configmap runai-public -o yaml</code></pre>
 <h2>Where to read the code</h2>
 <ul class="src">
 <li><code>runai-cluster/cluster/go-operator/internal/run/operands/prometheus</code><span>the Run:ai Prometheus and everything it creates</span></li>
-<li><code>go-operator/internal/run/operands/runai-public/resources/configmaps/runai_public.go</code><span>required dependency checks for prometheus and gpu-stack</span></li>
-<li><code>go-operator/controllers/run/runaiconfig_controller.go</code><span>ownedResources: the Prometheus kinds the operator watches</span></li>
-<li><code>go-operator/controllers/run/utils.go</code><span>checkDependencies: the reconcile-time check</span></li>
-<li><code>runai-cluster/cluster/sdk/apis/run/v1/prometheus/definitions/rulegroups.go</code><span>the 432 recording rules</span></li>
+<li><code>runai-cluster/cluster/go-operator/internal/run/operands/runai-public/resources/configmaps/runai_public.go</code><span>required dependency checks for prometheus and gpu-stack</span></li>
+<li><code>runai-cluster/cluster/go-operator/controllers/run/runaiconfig_controller.go</code><span>ownedResources: the Prometheus kinds the operator watches</span></li>
+<li><code>runai-cluster/cluster/go-operator/controllers/run/utils.go</code><span>checkDependencies: the reconcile-time check</span></li>
+<li><code>runai-cluster/cluster/sdk/apis/run/v1/prometheus/definitions/rulegroups.go</code><span>the 432 recording rules and 19 alerting rules</span></li>
 <li><code>runai-cluster/cluster/runtime-rules/pkg/prometheus/querier.go</code><span>the idle-GPU query</span></li>
-<li><code>go-operator/internal/run/operands/kai-operator/resources</code><span>KAI's accounting rule and usage-history config</span></li>
+<li><code>runai-cluster/cluster/go-operator/internal/run/operands/kai-operator/resources</code><span>KAI's accounting rule and usage-history config</span></li>
+<li><code>runai-cluster/cluster/go-operator/internal/run/operands/common/prometheus/prometheuses.go</code><span>the selectors that leave KAI accounting out of the Run:ai Prometheus</span></li>
+<li><code>runai-cluster/cluster/go-operator/internal/run/operands/prometheus/resources/config_maps.go</code><span>the OpenShift cluster-monitoring-config patch</span></li>
+<li><a href="https://github.com/kai-scheduler/KAI-Scheduler/blob/main/pkg/operator/operands/scheduler/resources_for_shard.go">KAI-Scheduler: scheduler/resources_for_shard.go</a><span>upstream: the scheduler reads usage from usage-prometheus</span></li>
 <li><code>control-plane/cluster-service/pkg/services/cluster-state-calculator</code><span>how MissingPrerequisites is chosen</span></li>
 <li><code>docs/installation-and-configuration/installation/install-using-helm/prerequisites-and-features.md</code><span>the official prerequisite list</span></li>
 </ul>
