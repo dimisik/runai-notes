@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Run:ai components and connections</title>
+<meta name="claude:search" content="An inventory of every NVIDIA Run:ai component on the control plane and the cluster, built from the open-source run-ai code: what each one is, how it runs, who deploys it, and what it talks to. Pick a component to see its neighbours; every link cites the file that proves it. Also lists the cluster chart's custom resources.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/notes.css">
+<link rel="stylesheet" href="css/components.css">
+<script src="js/components.js" defer></script>
+</head>
+<body>
+
+<header class="band top">
+<div class="wrap">
+<h1>Components and connections</h1>
+<p class="lead">Every component of a Run:ai install, on both sides, and what each one talks to. Pick a component to see its neighbours. Each link cites the file in the run-ai code that shows it; most were read straight from the chart templates and service code.</p>
+<div class="verdict">
+<div><b data-count="components">80 components</b><span>control plane, cluster, and the prerequisites they lean on</span></div>
+<div><b data-count="links">223 links</b><span data-count="extracted">156 read from the chart and code, the rest traced by hand</span></div>
+<div><b data-count="crds">13 custom resources</b><span>defined by the cluster chart</span></div>
+</div>
+</div>
+</header>
+
+<nav class="toc scroll" aria-label="Pages">
+<a href="./">Overview</a><a href="prometheus.html">Prometheus</a><a href="gpu-operator.html">GPU Operator</a><a href="knative.html">Knative</a><a href="components.html" aria-current="page">Components</a>
+</nav>
+
+<section id="view" class="band">
+<div class="wrap">
+<h2>Connections</h2>
+<div class="controls">
+<label for="pick">Component</label>
+<select id="pick"></select>
+<span class="quick" aria-label="Start with">Start with:
+<button type="button" data-pick="agent">agent</button>
+<button type="button" data-pick="cluster-sync">cluster-sync</button>
+<button type="button" data-pick="runai-operator">runai-operator</button>
+<button type="button" data-pick="traefik">Traefik</button>
+<button type="button" data-pick="workloads-manager">workloads-manager</button>
+</span>
+</div>
+<ul class="legend" aria-label="Link types">
+<li><svg width="34" height="10" aria-hidden="true"><path class="lk lk-api" d="M2 5H32"/></svg>API call or route</li>
+<li><svg width="34" height="10" aria-hidden="true"><path class="lk lk-data" d="M2 5H32"/></svg>database or NATS</li>
+<li><svg width="34" height="10" aria-hidden="true"><path class="lk lk-res" d="M2 5H32"/></svg>through a Kubernetes resource</li>
+<li><svg width="34" height="10" aria-hidden="true"><path class="lk lk-check" d="M2 5H32"/></svg>checks or reads</li>
+<li><svg width="34" height="10" aria-hidden="true"><path class="lk lk-met" d="M2 5H32"/></svg>metrics</li>
+<li><svg width="34" height="10" aria-hidden="true"><path class="lk lk-cross" d="M2 5H32"/></svg>crosses between cluster and control plane</li>
+</ul>
+<ul class="legend" aria-label="Boxes">
+<li><svg width="24" height="16" aria-hidden="true"><rect class="bx cp" x="1" y="1" width="22" height="14" rx="3"/></svg>runs on the control plane</li>
+<li><svg width="24" height="16" aria-hidden="true"><rect class="bx cl" x="1" y="1" width="22" height="14" rx="3"/></svg>runs on the cluster</li>
+<li><svg width="24" height="16" aria-hidden="true"><rect class="bx ext" x="1" y="1" width="22" height="14" rx="3"/></svg>outside Run:ai</li>
+<li>Arrows point away from the side that makes the call or writes the resource. Click a box to centre on it.</li>
+</ul>
+<p class="hint">The drawing is wide: scroll it sideways.</p>
+<div class="scroll"><svg id="graph" class="dia" viewBox="0 0 1120 200" role="group" aria-label="Connections of the selected component"></svg></div>
+<p id="status" class="hint-msg" hidden></p>
+<noscript><p>This page draws its views with JavaScript. The data is in <a href="data/inventory.json">data/inventory.json</a>.</p></noscript>
+<div id="detail" class="detail" aria-live="polite"></div>
+</div>
+</section>
+
+<section id="inventory" class="band alt">
+<div class="wrap">
+<h2>Inventory</h2>
+<div class="controls">
+<span class="chips" role="group" aria-label="Show">
+<button type="button" data-side="" aria-pressed="true">All</button>
+<button type="button" data-side="control-plane" aria-pressed="false">Control plane</button>
+<button type="button" data-side="cluster" aria-pressed="false">Cluster</button>
+<button type="button" data-side="external" aria-pressed="false">Outside Run:ai</button>
+</span>
+<label for="filter" class="sr">Filter</label>
+<input id="filter" type="search" placeholder="Filter by name or description">
+</div>
+<div class="scroll">
+<table class="stack inv">
+<thead><tr><th>Component</th><th>What it does</th><th>Runs as</th><th>Deployed by</th><th>Links</th></tr></thead>
+<tbody id="rows"></tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section id="crds" class="band">
+<div class="wrap">
+<h2>Custom resources in the cluster chart</h2>
+<p>These are Run:ai's own resource types. KAI, KAI Resource Management and Karta install theirs (Queue, PodGroup, BindRequest, SchedulingShard, Project, Department, Karta and others) from their own charts.</p>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Kind</th><th>API group</th><th>Scope</th><th>Defined in</th></tr></thead>
+<tbody id="crd-rows"></tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section id="method" class="band alt">
+<div class="wrap two">
+<div>
+<h2>How this inventory is built</h2>
+<p>A script reads a run-ai checkout and takes links from three places in it:</p>
+<ul>
+<li>every service URL, database, NATS and Keycloak setting in the control-plane services' ConfigMaps;</li>
+<li>every route in Traefik's configuration;</li>
+<li>every in-cluster service URL defaulted in a control-plane service's Go code.</li>
+</ul>
+<p>The rest, mostly on the cluster side where components hand work over through Kubernetes resources, are traced by hand. Each one quotes the line of code that shows it, and the script checks that every quoted line is still in the checkout.</p>
+</div>
+<div>
+<h2>What it leaves out</h2>
+<ul>
+<li>Calls every controller makes to the Kubernetes API server. It appears only where it calls an admission webhook.</li>
+<li>Retired and transitional pieces that the operator now only deletes, such as researcher-service and mps-server.</li>
+<li>The inside of KAI, KAI Resource Management and Workload Map. Their links cite those projects' docs, which the script can't check.</li>
+<li>Line numbers come from the checkout the data was built from. On GitHub's main branch they may have moved.</li>
+</ul>
+<pre><code>make inventory RUNAI=../run-ai-main   # rebuild the data
+make check RUNAI=../run-ai-main       # verify it, change nothing</code></pre>
+</div>
+</div>
+</section>
+
+<footer class="band">
+<div class="wrap">Unofficial personal notes, not affiliated with or endorsed by NVIDIA. Drawn from the open-source <a href="https://github.com/dsx-ai-factory/run-ai">run-ai</a> repository; built from the data in <a href="data/inventory.json">data/inventory.json</a>.</div>
+</footer>
+</body>
+</html>

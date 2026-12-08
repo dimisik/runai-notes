@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How Run:ai runs</title>
-<meta name="claude:search" content="An illustrated explainer of how the open-source NVIDIA Run:ai platform works on Kubernetes, drawn from its source code. A large architecture schematic shows the control plane and the cluster side, the services in each, and the four links the cluster opens to the control plane. Sequence drawings walk through a cluster joining, the life of a workload and projects becoming KAI scheduler queues, followed by tables of Helm charts and namespaces to explore in k9s, and links to deep dives on Prometheus, the GPU Operator and Knative.">
+<meta name="claude:search" content="An illustrated explainer of how the open-source NVIDIA Run:ai platform works on Kubernetes, drawn from its source code. A large architecture schematic shows the control plane and the cluster side, the services in each, and the four links the cluster opens to the control plane. Sequence drawings walk through a cluster joining, the life of a workload and projects becoming KAI scheduler queues, followed by tables of Helm charts and namespaces to explore in k9s, links to deep dives on Prometheus, the GPU Operator and Knative, and an inventory of every component and the links between them.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -465,11 +465,12 @@ footer{color:var(--mut);font-size:14px}
 <section id="deep" class="band">
 <div class="wrap">
 <h2>Deep dives</h2>
-<p>Three things the cluster side leans on, each traced through the code: what Run:ai uses it for, how it checks that it's there, and what breaks without it.</p>
+<p>Three things the cluster side leans on, each traced through the code: what Run:ai uses it for, how it checks that it's there, and what breaks without it. Then an inventory of every component and what it talks to.</p>
 <ul class="src deep">
 <li><a href="prometheus.html">Prometheus</a><span>Required. Without its CRDs the operator is expected not to start; without a working instance there are no metrics and the cluster shows MissingPrerequisites.</span></li>
 <li><a href="gpu-operator.html">GPU Operator</a><span>Required, but Run:ai reads only what it leaves on the cluster: GPU capacity, node labels and DCGM metrics. None of its CRDs.</span></li>
 <li><a href="knative.html">Knative</a><span>Optional. Only standard inference needs it; without it, inference submissions get HTTP 400 and everything else carries on.</span></li>
+<li><a href="components.html">Components and connections</a><span>Every component on both sides, the links between them and the custom resources. Pick one to see its neighbours; each link cites the file that shows it.</span></li>
 </ul>
 </div>
 </section>

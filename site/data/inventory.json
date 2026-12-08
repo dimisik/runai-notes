@@ -1,0 +1,4775 @@
+{
+ "meta": {
+  "source": "https://github.com/dsx-ai-factory/run-ai",
+  "generated": "2026-12-08",
+  "counts": {
+   "components": 80,
+   "links": 223,
+   "extracted": 156,
+   "crds": 13
+  }
+ },
+ "groups": [
+  {
+   "id": "cp-edge",
+   "side": "control-plane",
+   "label": "Edge and identity"
+  },
+  {
+   "id": "cp-domain",
+   "side": "control-plane",
+   "label": "Domain services"
+  },
+  {
+   "id": "cp-data",
+   "side": "control-plane",
+   "label": "Data, messaging and metrics"
+  },
+  {
+   "id": "cp-jobs",
+   "side": "control-plane",
+   "label": "Install and upgrade jobs"
+  },
+  {
+   "id": "cl-install",
+   "side": "cluster",
+   "label": "Install and lifecycle"
+  },
+  {
+   "id": "cl-sync",
+   "side": "cluster",
+   "label": "Sync and access"
+  },
+  {
+   "id": "cl-workloads",
+   "side": "cluster",
+   "label": "Workload controllers"
+  },
+  {
+   "id": "cl-sched",
+   "side": "cluster",
+   "label": "Scheduling: KAI and KAI Resource Management"
+  },
+  {
+   "id": "cl-metrics",
+   "side": "cluster",
+   "label": "Metrics"
+  },
+  {
+   "id": "ext",
+   "side": "external",
+   "label": "Outside Run:ai"
+  }
+ ],
+ "components": [
+  {
+   "id": "traefik",
+   "name": "Traefik",
+   "group": "cp-edge",
+   "kind": "Deployment",
+   "namespace": "runai-backend",
+   "deployedBy": "runai-backend chart",
+   "source": "control-plane/control-plane-chart/templates/traefik",
+   "summary": "Routes every request on the control-plane domain to a service by path, after gateway-hub's checks.",
+   "side": "control-plane"
+  },
+  {
+   "id": "gateway-hub",
+   "name": "gateway-hub",
+   "group": "cp-edge",
+   "kind": "Sidecar in the Traefik pod",
+   "namespace": "runai-backend",
+   "deployedBy": "runai-backend chart",
+   "source": "control-plane/gateway-hub",
+   "summary": "Traefik's forwardAuth sidecar: authenticates requests, works out the tenant and validates workload redirects.",
+   "side": "control-plane"
+  },
+  {
+   "id": "keycloak",
+   "name": "Keycloak",
+   "group": "cp-edge",
+   "kind": "StatefulSet",
+   "namespace": "runai-backend",
+   "deployedBy": "keycloakx subchart",
+   "source": "control-plane/keycloak-extensions",
+   "summary": "The identity provider behind identity-manager. Run:ai adds SPI providers and a login theme.",
+   "side": "control-plane"
+  },
+  {
+   "id": "identity-manager",
+   "name": "identity-manager",
+   "group": "cp-edge",
+   "kind": "Deployment",
+   "namespace": "runai-backend",
+   "deployedBy": "runai-backend chart",
+   "source": "control-plane/identity-manager",
+   "summary": "Realms, identity providers, users, applications, service accounts, access keys and the token endpoints.",
+   "side": "control-plane"
+  },
+  {
+   "id": "frontend",
+   "name": "frontend",
+   "group": "cp-edge",
+   "kind": "Deployment",
+   "namespace": "runai-backend",
+   "deployedBy": "runai-backend chart",
+   "source": "control-plane/frontend",
+   "summary": "The web UI, a Vue 3 single-page app.",
+   "side": "control-plane"
+  },
+  {
+   "id": "bff-service",
+   "name": "bff-service",
+   "group": "cp-edge",
+   "kind": "Deployment",
+   "namespace": "runai-backend",
+   "deployedBy": "runai-backend chart",
+   "source": "control-plane/bff-service",
+   "summary": "Backend for the frontend: one API for the settings the UI reads and writes.",
+   "side": "control-plane"
+  },
+  {
+   "id": "tenants-manager",
+   "name": "tenants-manager",
+   "group": "cp-domain",
+   "kind": "Deployment",
+   "namespace": "runai-backend",
+   "deployedBy": "runai-backend chart",
+   "source": "control-plane/tenants-manager",
+   "summary": "Tenant lifecycle: creation, deletion and configuration.",
+   "side": "control-plane"
+  },
+  {
+   "id": "authorization",
+   "name": "authorization",
+   "group": "cp-domain",
+   "kind": "Deployment",
+   "namespace": "runai-backend",
+   "deployedBy": "runai-backend chart",
+   "source": "control-plane/authorization",
+   "summary": "Role-based access control: access rules, roles, permission sets, and the permission checks other services call.",
+   "side": "control-plane"
+  },
+  {
+   "id": "org-unit-service",
+   "name": "org-unit-service",
+   "group": "cp-domain",
+   "kind": "Deployment",
+   "namespace": "runai-backend",
+   "deployedBy": "runai-backend chart",
+   "source": "control-plane/org-unit-service",
+   "summary": "Departments and projects, with their quotas, node-pool allocations and settings.",
+   "side": "control-plane"
+  },
+  {
+   "id": "org-unit-helper",
+   "name": "org-unit-helper",
+   "group": "cp-domain",
+   "kind": "Deployment",
+   "namespace": "runai-backend",
+   "deployedBy": "runai-backend chart",
+   "source": "control-plane/control-plane-chart/templates/org-unit-helper",
+   "summary": "A worker with a database connection and a tenants-manager URL but no Service of its own. The repo doesn't document its job.",
+   "side": "control-plane"
+  },
+  {
+   "id": "cluster-service",
+   "name": "cluster-service",
+   "group": "cp-domain",
+   "kind": "Deployment",
+   "namespace": "runai-backend",
+   "deployedBy": "runai-backend chart",
+   "source": "control-plane/cluster-service",
+   "summary": "Registered clusters, their control-plane configuration, install and version data, and cluster state.",
+   "side": "control-plane"
+  },
+  {
+   "id": "workloads",
+   "name": "workloads",
+   "group": "cp-domain",
+   "kind": "Deployment",
+   "namespace": "runai-backend",
+   "deployedBy": "runai-backend chart",
+   "source": "control-plane/workloads",
+   "summary": "The record of every workload. Composes inference workloads into Knative Services before submitting them.",
+   "side": "control-plane"
+  },
+  {
+   "id": "workloads-manager",
+   "name": "workloads-manager",
+   "group": "cp-domain",
+   "kind": "Deployment",
+   "namespace": "runai-backend",
+   "deployedBy": "runai-backend chart",
+   "source": "control-plane/workloads-manager",
+   "summary": "The v2 submission pipeline: validates and enriches workload requests and holds the manifests that agents pull.",
+   "side": "control-plane"
+  },
+  {
+   "id": "workloads-helper",
+   "name": "workloads-helper",
+   "group": "cp-domain",
+   "kind": "Deployment",
+   "namespace": "runai-backend",
+   "deployedBy": "runai-backend chart",
+   "source": "control-plane/workloads",
+   "summary": "The workloads binary in job mode: cleaner, watchdog, notification and metrics loops.",
+   "side": "control-plane"
+  },
+  {
+   "id": "assets-service",
+   "name": "assets-service",
+   "group": "cp-domain",
+   "kind": "Deployment",
+   "namespace": "runai-backend",
+   "deployedBy": "runai-backend chart",
+   "source": "control-plane/assets-service",
+   "summary": "Workload assets: environments, compute profiles, data sources and credentials.",
+   "side": "control-plane"
+  },
+  {
+   "id": "policy-service",
+   "name": "policy-service",
+   "group": "cp-domain",
+   "kind": "Deployment",
+   "namespace": "runai-backend",
+   "deployedBy": "runai-backend chart",
+   "source": "control-plane/policy-service",
+   "summary": "Policies that limit and default workload specs across the org tree.",
+   "side": "control-plane"
+  },
+  {
+   "id": "datavolumes-service",
+   "name": "datavolumes-service",
+   "group": "cp-domain",
+   "kind": "Deployment",
+   "namespace": "runai-backend",
+   "deployedBy": "runai-backend chart",
+   "source": "control-plane/datavolumes-service",
+   "summary": "Data volumes: named, shareable references to existing PVCs.",
+   "side": "control-plane"
+  },
+  {
+   "id": "catalog-service",
+   "name": "catalog-service",
+   "group": "cp-domain",
+   "kind": "Deployment",
+   "namespace": "runai-backend",
+   "deployedBy": "runai-backend chart",
+   "source": "control-plane/catalog-service",
+   "summary": "The catalog: images, registries, Helm repositories and charts, curated inference models.",
+   "side": "control-plane"
+  },
+  {
+   "id": "k8s-objects-tracker",
+   "name": "k8s-objects-tracker",
+   "group": "cp-domain",
+   "kind": "Deployment",
+   "namespace": "runai-backend",
+   "deployedBy": "runai-backend chart",
+   "source": "control-plane/k8s-objects-tracker",
+   "summary": "A control-plane record of selected Kubernetes objects in the connected clusters.",
+   "side": "control-plane"
+  },
+  {
+   "id": "metrics-service",
+   "name": "metrics-service",
+   "group": "cp-domain",
+   "kind": "Deployment",
+   "namespace": "runai-backend",
+   "deployedBy": "runai-backend chart",
+   "source": "control-plane/metrics-service",
+   "summary": "Answers metric queries and builds scheduled usage reports over each tenant's metric store (Thanos by default).",
+   "side": "control-plane"
+  },
+  {
+   "id": "audit-service",
+   "name": "audit-service",
+   "group": "cp-domain",
+   "kind": "Deployment",
+   "namespace": "runai-backend",
+   "deployedBy": "runai-backend chart",
+   "source": "control-plane/audit-service",
+   "summary": "The audit trail: who did what, to which resource, when.",
+   "side": "control-plane"
+  },
+  {
+   "id": "notifications-service",
+   "name": "notifications-service",
+   "group": "cp-domain",
+   "kind": "Deployment",
+   "namespace": "runai-backend",
+   "deployedBy": "runai-backend chart",
+   "source": "control-plane/notifications-service",
+   "summary": "Turns events from HTTP, SMTP, Kubernetes and alerts into email, Slack and a notification history.",
+   "side": "control-plane"
+  },
+  {
+   "id": "notifications-proxy",
+   "name": "notifications-proxy",
+   "group": "cp-domain",
+   "kind": "Deployment",
+   "namespace": "runai-backend",
+   "deployedBy": "runai-backend chart",
+   "source": "control-plane/notifications-proxy",
+   "summary": "A versioned API in front of notifications-service for notification settings.",
+   "side": "control-plane"
+  },
+  {
+   "id": "cli-exposer",
+   "name": "cli-exposer",
+   "group": "cp-domain",
+   "kind": "Deployment",
+   "namespace": "runai-backend",
+   "deployedBy": "runai-backend chart",
+   "source": "control-plane/cli-exposer",
+   "summary": "Serves the runai CLI binaries, their docs and version data.",
+   "side": "control-plane"
+  },
+  {
+   "id": "temp-backend-settings",
+   "name": "temp-backend-settings",
+   "group": "cp-domain",
+   "kind": "Deployment",
+   "namespace": "runai-backend",
+   "deployedBy": "runai-backend chart",
+   "source": "control-plane/temp-backend-settings",
+   "summary": "Tenant feature flags and settings. Transitional: its logic is moving to other services.",
+   "side": "control-plane"
+  },
+  {
+   "id": "postgresql",
+   "name": "PostgreSQL",
+   "group": "cp-data",
+   "kind": "StatefulSet",
+   "namespace": "runai-backend",
+   "deployedBy": "postgresql subchart",
+   "source": "control-plane/control-plane-chart/templates/postgresql",
+   "summary": "The control plane's database. Each service has its own schema.",
+   "side": "control-plane"
+  },
+  {
+   "id": "nats",
+   "name": "NATS",
+   "group": "cp-data",
+   "kind": "StatefulSet",
+   "namespace": "runai-backend",
+   "deployedBy": "nats subchart",
+   "source": "control-plane/control-plane-chart/templates/nats",
+   "summary": "The services' message bus, and their cache: both settings point at runai-backend-nats:4222.",
+   "side": "control-plane"
+  },
+  {
+   "id": "thanos-receive",
+   "name": "Thanos receive",
+   "group": "cp-data",
+   "kind": "StatefulSet",
+   "namespace": "runai-backend",
+   "deployedBy": "thanos subchart",
+   "source": "control-plane/control-plane-chart/templates/thanos",
+   "summary": "Accepts the clusters' Prometheus remote-write and stores the series.",
+   "side": "control-plane"
+  },
+  {
+   "id": "thanos-query",
+   "name": "Thanos query",
+   "group": "cp-data",
+   "kind": "Deployment",
+   "namespace": "runai-backend",
+   "deployedBy": "thanos subchart",
+   "source": "control-plane/control-plane-chart/templates/thanos",
+   "summary": "PromQL over what Thanos receive stores. metrics-service's default data source.",
+   "side": "control-plane"
+  },
+  {
+   "id": "thanos-grpc-forwarder",
+   "name": "Thanos gRPC forwarder",
+   "group": "cp-data",
+   "kind": "Deployment (optional)",
+   "namespace": "runai-backend",
+   "deployedBy": "runai-backend chart",
+   "source": "control-plane/control-plane-chart/templates/thanos/thanos-grpc-forwarder.yaml",
+   "summary": "OpenShift only, when configured: exposes an existing Thanos querier as an extra store for Thanos query.",
+   "side": "control-plane"
+  },
+  {
+   "id": "unleash-edge",
+   "name": "Unleash Edge",
+   "group": "cp-data",
+   "kind": "Deployment (optional)",
+   "namespace": "runai-backend",
+   "deployedBy": "unleash-edge subchart",
+   "source": "control-plane/control-plane-chart/templates/unleash-edge",
+   "summary": "Feature-flag edge server, when enabled.",
+   "side": "control-plane"
+  },
+  {
+   "id": "telemetry-service",
+   "name": "telemetry-service",
+   "group": "cp-data",
+   "kind": "Deployment (optional)",
+   "namespace": "runai-backend",
+   "deployedBy": "runai-telemetry subchart",
+   "source": "control-plane/control-plane-chart/Chart.yaml",
+   "summary": "Telemetry, deployed only when enabled and the install is support-entitled.",
+   "side": "control-plane"
+  },
+  {
+   "id": "secret-generator",
+   "name": "secret-generator",
+   "group": "cp-jobs",
+   "kind": "Job (Helm hook)",
+   "namespace": "runai-backend",
+   "deployedBy": "runai-backend chart",
+   "source": "control-plane/secret-generator",
+   "summary": "Pre-install and pre-upgrade: generates the Secrets the control plane needs.",
+   "side": "control-plane"
+  },
+  {
+   "id": "postgresql-user-init",
+   "name": "postgresql-user-init",
+   "group": "cp-jobs",
+   "kind": "Job (Helm hook)",
+   "namespace": "runai-backend",
+   "deployedBy": "runai-backend chart",
+   "source": "control-plane/control-plane-chart/templates/helm-hooks/postgresql-user-init",
+   "summary": "Sets up users in the bundled PostgreSQL. Runs only when that subchart is enabled.",
+   "side": "control-plane"
+  },
+  {
+   "id": "scram-md5-guard",
+   "name": "scram-md5-guard",
+   "group": "cp-jobs",
+   "kind": "Job (Helm hook)",
+   "namespace": "runai-backend",
+   "deployedBy": "runai-backend chart",
+   "source": "control-plane/control-plane-chart/templates/helm-hooks/scram-md5-guard",
+   "summary": "Pre-upgrade: moves PostgreSQL roles off MD5 password verifiers, which the FIPS PostgreSQL image can't authenticate.",
+   "side": "control-plane"
+  },
+  {
+   "id": "cluster-migrator",
+   "name": "cluster-migrator",
+   "group": "cp-jobs",
+   "kind": "Job (Helm hook)",
+   "namespace": "runai-backend",
+   "deployedBy": "runai-backend chart",
+   "source": "control-plane/cluster-migrator",
+   "summary": "Run-once migration that copies each tenant's node-pool settings into the newer schema.",
+   "side": "control-plane"
+  },
+  {
+   "id": "metric-stores-migrator",
+   "name": "metric-stores-migrator",
+   "group": "cp-jobs",
+   "kind": "Job (Helm hook)",
+   "namespace": "runai-backend",
+   "deployedBy": "runai-backend chart",
+   "source": "control-plane/metric-stores-migrator",
+   "summary": "Run-once migration of each tenant's metric-store settings from tenants-manager to metrics-service.",
+   "side": "control-plane"
+  },
+  {
+   "id": "idp-reconciler",
+   "name": "identity-manager-reconciler",
+   "group": "cp-jobs",
+   "kind": "Job (Helm hook)",
+   "namespace": "runai-backend",
+   "deployedBy": "runai-backend chart",
+   "source": "control-plane/control-plane-chart/templates/helm-hooks/idp-reconciler",
+   "summary": "Reconciles identity-provider settings. The chart refuses to render it without tenants-manager.",
+   "side": "control-plane"
+  },
+  {
+   "id": "runai-operator",
+   "name": "runai-operator",
+   "group": "cl-install",
+   "kind": "Deployment",
+   "namespace": "runai",
+   "deployedBy": "runai-cluster chart",
+   "source": "runai-cluster/cluster/go-operator",
+   "summary": "Reconciles the RunaiConfig into every Run:ai component on the cluster and reports their dependencies.",
+   "side": "cluster"
+  },
+  {
+   "id": "helm-hooks-handler",
+   "name": "helm-hooks-handler",
+   "group": "cl-install",
+   "kind": "Job (Helm hooks)",
+   "namespace": "runai",
+   "deployedBy": "runai-cluster chart",
+   "source": "runai-cluster/cluster/helm-hooks-handler",
+   "summary": "Runs the chart's install, upgrade and delete hooks: the control-plane handshake, CRD upgrades and migrations.",
+   "side": "cluster"
+  },
+  {
+   "id": "karta-migrate",
+   "name": "karta-migrate",
+   "group": "cl-install",
+   "kind": "Job (Helm hooks)",
+   "namespace": "runai",
+   "deployedBy": "runai-cluster chart",
+   "source": "runai-cluster/cluster/karta-migrate",
+   "summary": "Copies legacy ResourceInterface objects into Karta objects during an upgrade.",
+   "side": "cluster"
+  },
+  {
+   "id": "init-ca",
+   "name": "init-ca",
+   "group": "cl-install",
+   "kind": "Deployment",
+   "namespace": "runai",
+   "deployedBy": "runai-operator",
+   "source": "runai-cluster/cluster/init-ca",
+   "summary": "Creates the certificate authority for the cluster's admission webhooks and puts it in their configurations.",
+   "side": "cluster"
+  },
+  {
+   "id": "agent",
+   "name": "agent",
+   "group": "cl-sync",
+   "kind": "Deployment",
+   "namespace": "runai",
+   "deployedBy": "runai-operator",
+   "source": "runai-cluster/cluster/agent",
+   "summary": "Pulls desired state from the control plane and applies it: projects, departments, access rules, data volumes, assets and workloads.",
+   "side": "cluster"
+  },
+  {
+   "id": "cluster-sync",
+   "name": "cluster-sync",
+   "group": "cl-sync",
+   "kind": "Deployment",
+   "namespace": "runai",
+   "deployedBy": "runai-operator",
+   "source": "runai-cluster/cluster/cluster-sync",
+   "summary": "Watches cluster objects (nodes, pods, workloads, PVCs and more) and pushes their state to the control plane.",
+   "side": "cluster"
+  },
+  {
+   "id": "external-workload-integrator",
+   "name": "external-workload-integrator",
+   "group": "cl-sync",
+   "kind": "Deployment",
+   "namespace": "runai",
+   "deployedBy": "runai-operator",
+   "source": "runai-cluster/cluster/external-workload-integrator",
+   "summary": "Creates an ExternalWorkload for each third-party workload a Karta describes, for cluster-sync to report.",
+   "side": "cluster"
+  },
+  {
+   "id": "cluster-api",
+   "name": "cluster-api",
+   "group": "cl-sync",
+   "kind": "Deployment",
+   "namespace": "runai",
+   "deployedBy": "runai-operator",
+   "source": "runai-cluster/cluster/cluster-api",
+   "summary": "The in-cluster API for workload logs, exec, attach and port-forward, behind its own Ingress or HTTPRoute.",
+   "side": "cluster"
+  },
+  {
+   "id": "anyworkload-controller",
+   "name": "anyworkload-controller",
+   "group": "cl-workloads",
+   "kind": "Deployment",
+   "namespace": "runai",
+   "deployedBy": "runai-operator",
+   "source": "runai-cluster/cluster/anyworkload-controller",
+   "summary": "Turns each WorkloadRunner into the workload's real objects, through dromos and its plugins.",
+   "side": "cluster"
+  },
+  {
+   "id": "admission-controller",
+   "name": "admission-controller",
+   "group": "cl-workloads",
+   "kind": "Deployment",
+   "namespace": "runai",
+   "deployedBy": "runai-operator",
+   "source": "runai-cluster/cluster/admission-controller",
+   "summary": "Mutating webhook on pods: scheduler name, node pools, GPU-fraction tolerations, labels and env vars.",
+   "side": "cluster"
+  },
+  {
+   "id": "status-updater",
+   "name": "status-updater",
+   "group": "cl-workloads",
+   "kind": "Deployment",
+   "namespace": "runai",
+   "deployedBy": "runai-operator",
+   "source": "runai-cluster/cluster/status-updater",
+   "summary": "Watches pods and writes workload metadata onto them, including the GPUs and MIG profiles each one holds.",
+   "side": "cluster"
+  },
+  {
+   "id": "runtime-rules",
+   "name": "runtime-rules",
+   "group": "cl-workloads",
+   "kind": "Deployment",
+   "namespace": "runai",
+   "deployedBy": "runai-operator",
+   "source": "runai-cluster/cluster/runtime-rules",
+   "summary": "Enforces idle-GPU and time limits on WorkloadRunner workloads, and deletes completed ones.",
+   "side": "cluster"
+  },
+  {
+   "id": "shared-objects-controller",
+   "name": "shared-objects-controller",
+   "group": "cl-workloads",
+   "kind": "Deployment",
+   "namespace": "runai",
+   "deployedBy": "runai-operator",
+   "source": "runai-cluster/cluster/shared-objects-controller",
+   "summary": "Copies shared Secrets, ConfigMaps, PVCs and ResourceClaimTemplates into project namespaces.",
+   "side": "cluster"
+  },
+  {
+   "id": "accessrule-controller",
+   "name": "accessrule-controller",
+   "group": "cl-workloads",
+   "kind": "Deployment",
+   "namespace": "runai",
+   "deployedBy": "runai-operator",
+   "source": "runai-cluster/cluster/accessrule-controller",
+   "summary": "Turns AccessRules into RoleBindings and ClusterRoleBindings.",
+   "side": "cluster"
+  },
+  {
+   "id": "application-controller",
+   "name": "application-controller",
+   "group": "cl-workloads",
+   "kind": "Deployment",
+   "namespace": "runai",
+   "deployedBy": "runai-operator",
+   "source": "runai-cluster/cluster/application-controller",
+   "summary": "Tracks the resources of applications installed on the cluster and reflects them in Application status.",
+   "side": "cluster"
+  },
+  {
+   "id": "inference-endpoint-controller",
+   "name": "inference-endpoint-controller",
+   "group": "cl-workloads",
+   "kind": "Deployment",
+   "namespace": "runai",
+   "deployedBy": "runai-operator",
+   "source": "runai-cluster/cluster/inference-endpoint-controller",
+   "summary": "Turns an InferenceEndpoint into an HTTPRoute, an InferencePool, an endpoint-picker Deployment and a NetworkPolicy.",
+   "side": "cluster"
+  },
+  {
+   "id": "advice-restart-controller",
+   "name": "advice-restart-controller",
+   "group": "cl-workloads",
+   "kind": "Deployment",
+   "namespace": "runai",
+   "deployedBy": "runai-operator",
+   "source": "runai-cluster/cluster/advice-restart-controller",
+   "summary": "Turns Heimdall Advice into workload restarts.",
+   "side": "cluster"
+  },
+  {
+   "id": "cluster-redis",
+   "name": "cluster-redis",
+   "group": "cl-workloads",
+   "kind": "Deployment",
+   "namespace": "runai",
+   "deployedBy": "runai-operator",
+   "source": "runai-cluster/cluster/go-operator/internal/run/operands/cluster-redis",
+   "summary": "Session store for the oauth2-proxy in front of workloads that require login.",
+   "side": "cluster"
+  },
+  {
+   "id": "kai-operator",
+   "name": "KAI operator",
+   "group": "cl-sched",
+   "kind": "Deployment",
+   "namespace": "runai",
+   "deployedBy": "kai-resource-management subchart",
+   "source": "https://github.com/kai-scheduler/KAI-Scheduler/tree/main/pkg/operator",
+   "summary": "Reconciles KAI's Config and SchedulingShards into KAI's components.",
+   "side": "cluster"
+  },
+  {
+   "id": "kai-scheduler",
+   "name": "KAI scheduler",
+   "group": "cl-sched",
+   "kind": "Deployment, one per shard",
+   "namespace": "runai",
+   "deployedBy": "KAI operator",
+   "source": "https://github.com/kai-scheduler/KAI-Scheduler/tree/main/pkg/scheduler",
+   "summary": "Places pod groups on nodes by queue quota, priority and fair share.",
+   "side": "cluster"
+  },
+  {
+   "id": "kai-binder",
+   "name": "KAI binder",
+   "group": "cl-sched",
+   "kind": "Deployment",
+   "namespace": "runai",
+   "deployedBy": "KAI operator",
+   "source": "https://github.com/kai-scheduler/KAI-Scheduler/blob/main/docs/developer/binder.md",
+   "summary": "Binds each scheduled pod to its node, with its volumes and resource claims.",
+   "side": "cluster"
+  },
+  {
+   "id": "kai-podgrouper",
+   "name": "KAI pod-grouper",
+   "group": "cl-sched",
+   "kind": "Deployment",
+   "namespace": "runai",
+   "deployedBy": "KAI operator",
+   "source": "https://github.com/kai-scheduler/KAI-Scheduler/blob/main/docs/developer/pod-grouper.md",
+   "summary": "Groups incoming pods into PodGroups, for gang scheduling.",
+   "side": "cluster"
+  },
+  {
+   "id": "kai-podgroupcontroller",
+   "name": "KAI pod-group-controller",
+   "group": "cl-sched",
+   "kind": "Deployment",
+   "namespace": "runai",
+   "deployedBy": "KAI operator",
+   "source": "https://github.com/kai-scheduler/KAI-Scheduler/tree/main/pkg/podgroupcontroller",
+   "summary": "Keeps each PodGroup's status and resource totals up to date.",
+   "side": "cluster"
+  },
+  {
+   "id": "kai-queuecontroller",
+   "name": "KAI queue-controller",
+   "group": "cl-sched",
+   "kind": "Deployment",
+   "namespace": "runai",
+   "deployedBy": "KAI operator",
+   "source": "https://github.com/kai-scheduler/KAI-Scheduler/tree/main/pkg/queuecontroller",
+   "summary": "Keeps queue status (child queues, resource usage) and exports queue metrics.",
+   "side": "cluster"
+  },
+  {
+   "id": "kai-admission",
+   "name": "KAI admission",
+   "group": "cl-sched",
+   "kind": "Deployment",
+   "namespace": "runai",
+   "deployedBy": "KAI operator",
+   "source": "https://github.com/kai-scheduler/KAI-Scheduler/tree/main/pkg/admission",
+   "summary": "KAI's admission webhooks.",
+   "side": "cluster"
+  },
+  {
+   "id": "kai-node-scale-adjuster",
+   "name": "KAI node-scale-adjuster",
+   "group": "cl-sched",
+   "kind": "Deployment",
+   "namespace": "runai",
+   "deployedBy": "KAI operator",
+   "source": "https://github.com/kai-scheduler/KAI-Scheduler/blob/main/docs/gpu-sharing/autoscaling/README.md",
+   "summary": "Makes cluster autoscalers see pending GPU-sharing pods, whose GPU requests live in annotations.",
+   "side": "cluster"
+  },
+  {
+   "id": "krm-operator",
+   "name": "KRM operator",
+   "group": "cl-sched",
+   "kind": "Deployment",
+   "namespace": "runai",
+   "deployedBy": "kai-resource-management subchart",
+   "source": "https://github.com/kai-scheduler/kai-resource-management/blob/main/docs/overview.md",
+   "summary": "Reads the KRMConfig and runs the three KAI Resource Management controllers.",
+   "side": "cluster"
+  },
+  {
+   "id": "project-controller",
+   "name": "project-controller",
+   "group": "cl-sched",
+   "kind": "Deployment",
+   "namespace": "runai",
+   "deployedBy": "KRM operator",
+   "source": "https://github.com/kai-scheduler/kai-resource-management/blob/main/docs/overview.md",
+   "summary": "Gives each project a namespace and its quota queues.",
+   "side": "cluster"
+  },
+  {
+   "id": "nodepool-controller",
+   "name": "nodepool-controller",
+   "group": "cl-sched",
+   "kind": "Deployment",
+   "namespace": "runai",
+   "deployedBy": "KRM operator",
+   "source": "https://github.com/kai-scheduler/kai-resource-management/blob/main/docs/overview.md",
+   "summary": "Keeps every node in the right node pool and gives each pool its own scheduler shard.",
+   "side": "cluster"
+  },
+  {
+   "id": "pod-group-assigner",
+   "name": "pod-group-assigner",
+   "group": "cl-sched",
+   "kind": "Deployment",
+   "namespace": "runai",
+   "deployedBy": "KRM operator",
+   "source": "https://github.com/kai-scheduler/kai-resource-management/blob/main/docs/overview.md",
+   "summary": "Places each workload on a node pool and charges it to its project's queue.",
+   "side": "cluster"
+  },
+  {
+   "id": "karta-operator",
+   "name": "Karta (Workload Map) operator",
+   "group": "cl-sched",
+   "kind": "Deployment",
+   "namespace": "runai",
+   "deployedBy": "karta subchart",
+   "source": "https://github.com/dsx-ai-factory/workload-map",
+   "summary": "Controller for Karta objects, which describe the structure of any workload type so other controllers can read it.",
+   "side": "cluster"
+  },
+  {
+   "id": "runai-prometheus",
+   "name": "Run:ai Prometheus",
+   "group": "cl-metrics",
+   "kind": "Prometheus CR",
+   "namespace": "runai",
+   "deployedBy": "runai-operator",
+   "source": "runai-cluster/cluster/go-operator/internal/run/operands/prometheus",
+   "summary": "The cluster's Prometheus: scrapes Run:ai, GPU and Knative metrics, records the runai_* rules and remote-writes to the control plane.",
+   "side": "cluster"
+  },
+  {
+   "id": "workload-exporter",
+   "name": "workload-exporter",
+   "group": "cl-metrics",
+   "kind": "Deployment",
+   "namespace": "runai",
+   "deployedBy": "runai-operator",
+   "source": "runai-cluster/cluster/workload-exporter",
+   "summary": "Exports pod and workload metrics, such as the GPUs requested and allocated per pod.",
+   "side": "cluster"
+  },
+  {
+   "id": "metrics-exporter",
+   "name": "metrics-exporter",
+   "group": "cl-metrics",
+   "kind": "Deployment",
+   "namespace": "runai",
+   "deployedBy": "runai-operator",
+   "source": "runai-cluster/cluster/metrics-exporter",
+   "summary": "Exports metrics for cluster resources, such as pods, queues and nodes, as they change.",
+   "side": "cluster"
+  },
+  {
+   "id": "users",
+   "name": "Users and clients",
+   "group": "ext",
+   "kind": "External",
+   "namespace": "",
+   "deployedBy": "",
+   "source": "",
+   "summary": "Browsers, the runai CLI and API clients.",
+   "side": "external"
+  },
+  {
+   "id": "ingress-controller",
+   "name": "Ingress controller",
+   "group": "ext",
+   "kind": "Prerequisite",
+   "namespace": "",
+   "deployedBy": "you (local dev: ingress-nginx)",
+   "source": "control-plane/control-plane-chart/templates/common/ingress.yaml",
+   "summary": "Takes traffic for the control-plane domain and hands it to Traefik.",
+   "side": "external"
+  },
+  {
+   "id": "kube-apiserver",
+   "name": "Kubernetes API server",
+   "group": "ext",
+   "kind": "Kubernetes",
+   "namespace": "",
+   "deployedBy": "",
+   "source": "",
+   "summary": "Shown here only where it calls Run:ai's or KAI's admission webhooks. Every controller also talks to it.",
+   "side": "external"
+  },
+  {
+   "id": "prometheus-operator",
+   "name": "Prometheus Operator",
+   "group": "ext",
+   "kind": "Prerequisite",
+   "namespace": "monitoring",
+   "deployedBy": "you (kube-prometheus-stack)",
+   "source": "",
+   "summary": "Runs the Prometheus custom resource the Run:ai operator creates. See the Prometheus deep dive.",
+   "side": "external"
+  },
+  {
+   "id": "kube-state-metrics",
+   "name": "kube-state-metrics",
+   "group": "ext",
+   "kind": "Prerequisite",
+   "namespace": "monitoring",
+   "deployedBy": "you (kube-prometheus-stack)",
+   "source": "",
+   "summary": "Kubernetes object metrics that many runai_* rules build on.",
+   "side": "external"
+  },
+  {
+   "id": "gpu-operator",
+   "name": "NVIDIA GPU Operator",
+   "group": "ext",
+   "kind": "Prerequisite",
+   "namespace": "gpu-operator",
+   "deployedBy": "you",
+   "source": "",
+   "summary": "Device plugin, GPU Feature Discovery and DCGM exporter. See the GPU Operator deep dive.",
+   "side": "external"
+  },
+  {
+   "id": "knative-serving",
+   "name": "Knative Serving",
+   "group": "ext",
+   "kind": "Optional",
+   "namespace": "knative-serving",
+   "deployedBy": "you",
+   "source": "",
+   "summary": "Runs standard inference workloads. See the Knative deep dive.",
+   "side": "external"
+  },
+  {
+   "id": "heimdall",
+   "name": "Heimdall",
+   "group": "ext",
+   "kind": "Optional",
+   "namespace": "",
+   "deployedBy": "you",
+   "source": "",
+   "summary": "NVIDIA's fault detection. It writes the Advice objects advice-restart-controller acts on.",
+   "side": "external"
+  }
+ ],
+ "links": [
+  {
+   "from": "users",
+   "to": "ingress-controller",
+   "type": "route",
+   "label": "UI and API on the control-plane domain",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/common/ingress.yaml",
+     "line": 6,
+     "contains": "-traefik"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "ingress-controller",
+   "to": "traefik",
+   "type": "route",
+   "label": "hands every request to Traefik",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/common/ingress.yaml",
+     "line": 6,
+     "contains": "-traefik"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "traefik",
+   "to": "gateway-hub",
+   "type": "auth",
+   "label": "forwardAuth on each request",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/traefik/configmap.yaml",
+     "line": 443,
+     "contains": "internal/plugins/authentication-handler"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "thanos-query",
+   "to": "thanos-receive",
+   "type": "metrics",
+   "label": "reads stored series over gRPC",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/values.yaml",
+     "line": 1670,
+     "contains": "dnssrv+_grpc._tcp.runai-backend-thanos-receive"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "thanos-query",
+   "to": "thanos-grpc-forwarder",
+   "type": "metrics",
+   "label": "an extra store, when configured",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/thanos/thanos-grpc-forwarder.yaml",
+     "line": 5,
+     "contains": "port-forwarder"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "keycloak",
+   "to": "postgresql",
+   "type": "db",
+   "label": "its database",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/values.yaml",
+     "line": 1328,
+     "contains": "KC_DB_URL_HOST"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "scram-md5-guard",
+   "to": "postgresql",
+   "type": "db",
+   "label": "rewrites MD5 password verifiers",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/helm-hooks/scram-md5-guard/configmap.yaml",
+     "line": 3,
+     "contains": "password verifier"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "postgresql-user-init",
+   "to": "postgresql",
+   "type": "db",
+   "label": "sets up users",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/helm-hooks/postgresql-user-init/job.yaml",
+     "line": 1,
+     "contains": "Only runs for the Helm-managed PostgreSQL subchart"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "agent",
+   "to": "workloads-manager",
+   "type": "http",
+   "label": "pulls workload updates",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/agent/pkg/handlers/workloads_v2_handler.go",
+     "line": 196,
+     "contains": "GetWorkloadV2Updates"
+    }
+   ],
+   "crossing": true
+  },
+  {
+   "from": "agent",
+   "to": "org-unit-service",
+   "type": "http",
+   "label": "projects and departments",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/agent/pkg/backend-client/backend_client.go",
+     "line": 46,
+     "contains": "org_unit_client.IOrgUnitExternalClient"
+    }
+   ],
+   "crossing": true
+  },
+  {
+   "from": "agent",
+   "to": "policy-service",
+   "type": "http",
+   "label": "policies",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/agent/pkg/backend-client/backend_client.go",
+     "line": 41,
+     "contains": "policy_client.IPolicyExternalClient"
+    }
+   ],
+   "crossing": true
+  },
+  {
+   "from": "agent",
+   "to": "workloads",
+   "type": "http",
+   "label": "workload records",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/agent/pkg/backend-client/backend_client.go",
+     "line": 42,
+     "contains": "workloads_openapi.APIClient"
+    }
+   ],
+   "crossing": true
+  },
+  {
+   "from": "agent",
+   "to": "authorization",
+   "type": "http",
+   "label": "access rules",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/agent/pkg/backend-client/backend_client.go",
+     "line": 44,
+     "contains": "auth_client.IAuthorizationExternalClient"
+    }
+   ],
+   "crossing": true
+  },
+  {
+   "from": "agent",
+   "to": "datavolumes-service",
+   "type": "http",
+   "label": "data volumes",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/agent/pkg/backend-client/backend_client.go",
+     "line": 45,
+     "contains": "datavolumes_openapi.APIClient"
+    }
+   ],
+   "crossing": true
+  },
+  {
+   "from": "agent",
+   "to": "assets-service",
+   "type": "http",
+   "label": "assets",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/agent/pkg/backend-client/backend_client.go",
+     "line": 47,
+     "contains": "assets_client.IAssetsExternalClient"
+    }
+   ],
+   "crossing": true
+  },
+  {
+   "from": "agent",
+   "to": "cluster-service",
+   "type": "http",
+   "label": "cluster settings",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/agent/pkg/backend-client/backend_client.go",
+     "line": 48,
+     "contains": "cluster_service_client.IClusterExternalClient"
+    }
+   ],
+   "crossing": true
+  },
+  {
+   "from": "cluster-sync",
+   "to": "cluster-service",
+   "type": "http",
+   "label": "cluster state and nodes",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/cluster-sync/pkg/backend-client/backend_client.go",
+     "line": 39,
+     "contains": "clustersvcswagger.APIClient"
+    }
+   ],
+   "crossing": true
+  },
+  {
+   "from": "cluster-sync",
+   "to": "workloads",
+   "type": "http",
+   "label": "workload state",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/cluster-sync/pkg/backend-client/backend_client.go",
+     "line": 41,
+     "contains": "workloadswagger.APIClient"
+    }
+   ],
+   "crossing": true
+  },
+  {
+   "from": "cluster-sync",
+   "to": "k8s-objects-tracker",
+   "type": "http",
+   "label": "tracked Kubernetes objects",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/cluster-sync/pkg/backend-client/backend_client.go",
+     "line": 40,
+     "contains": "k8sobjectstracker.IK8SObjectTrackerExternalClient"
+    }
+   ],
+   "crossing": true
+  },
+  {
+   "from": "cluster-sync",
+   "to": "org-unit-service",
+   "type": "http",
+   "label": "project and department state",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/cluster-sync/pkg/backend-client/backend_client.go",
+     "line": 44,
+     "contains": "orgUnit.IOrgUnitExternalClient"
+    }
+   ],
+   "crossing": true
+  },
+  {
+   "from": "cluster-sync",
+   "to": "authorization",
+   "type": "http",
+   "label": "access-rule state",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/cluster-sync/pkg/backend-client/backend_client.go",
+     "line": 37,
+     "contains": "authclient.IAuthorizationExternalClient"
+    }
+   ],
+   "crossing": true
+  },
+  {
+   "from": "cluster-sync",
+   "to": "datavolumes-service",
+   "type": "http",
+   "label": "data-volume state",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/cluster-sync/pkg/backend-client/backend_client.go",
+     "line": 38,
+     "contains": "datavolumesclient.IDatavolumesClient"
+    }
+   ],
+   "crossing": true
+  },
+  {
+   "from": "cluster-sync",
+   "to": "assets-service",
+   "type": "http",
+   "label": "asset state",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/cluster-sync/pkg/backend-client/backend_client.go",
+     "line": 43,
+     "contains": "asssets.IAssetsExternalClient"
+    }
+   ],
+   "crossing": true
+  },
+  {
+   "from": "cluster-sync",
+   "to": "policy-service",
+   "type": "http",
+   "label": "policy state",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/cluster-sync/pkg/backend-client/backend_client.go",
+     "line": 42,
+     "contains": "policies.IPolicyExternalClient"
+    }
+   ],
+   "crossing": true
+  },
+  {
+   "from": "runai-prometheus",
+   "to": "thanos-receive",
+   "type": "remote-write",
+   "label": "remote-write to /api/v1/receive",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/traefik/configmap.yaml",
+     "line": 384,
+     "contains": "PathPrefix(`/api/v1/receive`)"
+    },
+    {
+     "file": "control-plane/control-plane-chart/templates/tenants-manager/configmap.yaml",
+     "line": 7,
+     "contains": "/api/v1/receive"
+    }
+   ],
+   "crossing": true
+  },
+  {
+   "from": "helm-hooks-handler",
+   "to": "cluster-service",
+   "type": "http",
+   "label": "downloads the cluster's control-plane config",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/helm-hooks-handler/internal/control-plane-details-downloader/control_plane_details_downloader.go",
+     "line": 57,
+     "contains": "GetClusterControlPlaneConfig"
+    }
+   ],
+   "crossing": true
+  },
+  {
+   "from": "users",
+   "to": "cluster-api",
+   "type": "http",
+   "label": "logs, exec, attach, port-forward",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/go-operator/internal/run/operands/cluster-api/resources/ingress.go"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "runai-operator",
+   "to": "kai-operator",
+   "type": "config",
+   "label": "writes KAI's Config",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/go-operator/internal/run/operands/kai-operator/resources/kai_configs.go",
+     "line": 55,
+     "contains": "convertPrometheusConfig"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "runai-operator",
+   "to": "krm-operator",
+   "type": "config",
+   "label": "owns the KRMConfig",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/runai-chart/values.yaml",
+     "line": 189,
+     "contains": "go-operator owns the KRMConfig singleton"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "runai-operator",
+   "to": "runai-prometheus",
+   "type": "config",
+   "label": "creates the Prometheus CR and its rules",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/go-operator/internal/run/operands/prometheus/resources/prometheuses.go",
+     "line": 76,
+     "contains": "shouldEnableOTLPReceiver"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "prometheus-operator",
+   "to": "runai-prometheus",
+   "type": "config",
+   "label": "runs the Prometheus CR",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/go-operator/pkg/controller-utils/dependency_checkers.go",
+     "line": 156,
+     "contains": "(prometheus|rancher-monitoring).*operator"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "runai-operator",
+   "to": "gpu-operator",
+   "type": "check",
+   "label": "looks for the DCGM exporter Service",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/go-operator/pkg/controller-utils/dependency_checkers.go",
+     "line": 123,
+     "contains": "dcgm-exporter service not found in the cluster"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "runai-operator",
+   "to": "knative-serving",
+   "type": "check",
+   "label": "checks the controller and feature flags",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/go-operator/internal/run/operands/knative/status.go",
+     "line": 26,
+     "contains": "func GetKnativeStatus"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "runai-operator",
+   "to": "cluster-sync",
+   "type": "resource",
+   "label": "runai-public: dependency status",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/cluster-sync/pkg/handlers/parsers/node_parser.go",
+     "line": 321,
+     "contains": "ClusterInfoConfigMapName"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "agent",
+   "to": "anyworkload-controller",
+   "type": "resource",
+   "label": "WorkloadRunner",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/agent/pkg/handlers/workloads_v2_handler.go",
+     "line": 494,
+     "contains": "wrapWithWorkloadRunner"
+    },
+    {
+     "file": "runai-cluster/cluster/dromos/pkg/controller/workloadrunner_controller.go",
+     "line": 76,
+     "contains": "dromosv1alpha1.WorkloadRunner{}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "agent",
+   "to": "project-controller",
+   "type": "resource",
+   "label": "Project and Department",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/agent/pkg/handlers/projects_handler.go",
+     "line": 46,
+     "contains": "&kaiorg.Project{"
+    },
+    {
+     "url": "https://github.com/kai-scheduler/kai-resource-management/blob/main/docs/overview.md"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "agent",
+   "to": "nodepool-controller",
+   "type": "resource",
+   "label": "NodePool",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/agent/pkg/handlers/kai_nodepools_handler.go",
+     "line": 37,
+     "contains": "NewKaiNodePoolsHandler"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "agent",
+   "to": "accessrule-controller",
+   "type": "resource",
+   "label": "AccessRule",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/agent/pkg/handlers/accessrule_handler.go",
+     "line": 56,
+     "contains": "&v1alpha1.AccessRule{"
+    },
+    {
+     "file": "runai-cluster/cluster/accessrule-controller/pkg/controllers/accessrule/access_rule_controller.go",
+     "line": 101,
+     "contains": "For(&v1alpha1.AccessRule{})"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "agent",
+   "to": "application-controller",
+   "type": "resource",
+   "label": "Application",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/agent/pkg/handlers/applications_handler.go",
+     "line": 260,
+     "contains": "&runv1alpha1.Application{"
+    },
+    {
+     "file": "runai-cluster/cluster/application-controller/pkg/controller/application.go",
+     "line": 98,
+     "contains": "For(&v1alpha1.Application{})"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "agent",
+   "to": "external-workload-integrator",
+   "type": "resource",
+   "label": "Karta workload-type definitions",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/agent/pkg/handlers/workloads_types_config_handler.go",
+     "line": 323,
+     "contains": "&kartav1alpha1.Karta{"
+    },
+    {
+     "file": "runai-cluster/cluster/external-workload-integrator/pkg/kartacontroller/kartacontroller.go",
+     "line": 107,
+     "contains": "For(&kartav1alpha1.Karta{})"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "agent",
+   "to": "shared-objects-controller",
+   "type": "resource",
+   "label": "Projects to copy shared objects into",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/shared-objects-controller/pkg/controller/datavolume_controller.go",
+     "line": 48,
+     "contains": "Watches(&kaiorg.Project{}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "external-workload-integrator",
+   "to": "cluster-sync",
+   "type": "resource",
+   "label": "ExternalWorkload objects",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/external-workload-integrator/README.md",
+     "line": 5,
+     "contains": "Later the cluster-sync will sync those object"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "anyworkload-controller",
+   "to": "kai-podgrouper",
+   "type": "resource",
+   "label": "the workload's pods",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/go-operator/internal/run/operands/kai-operator/resources/pod_grouper.go"
+    },
+    {
+     "url": "https://github.com/kai-scheduler/KAI-Scheduler/blob/main/docs/developer/pod-grouper.md"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "kai-podgrouper",
+   "to": "kai-scheduler",
+   "type": "resource",
+   "label": "PodGroup",
+   "origin": "curated",
+   "evidence": [
+    {
+     "url": "https://github.com/kai-scheduler/KAI-Scheduler/blob/main/docs/developer/pod-grouper.md"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "pod-group-assigner",
+   "to": "kai-scheduler",
+   "type": "resource",
+   "label": "queue and node pool on each PodGroup",
+   "origin": "curated",
+   "evidence": [
+    {
+     "url": "https://github.com/kai-scheduler/kai-resource-management/blob/main/docs/overview.md"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "project-controller",
+   "to": "kai-scheduler",
+   "type": "resource",
+   "label": "quota Queues per project",
+   "origin": "curated",
+   "evidence": [
+    {
+     "url": "https://github.com/kai-scheduler/kai-resource-management/blob/main/docs/overview.md"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "nodepool-controller",
+   "to": "kai-operator",
+   "type": "resource",
+   "label": "a SchedulingShard per node pool",
+   "origin": "curated",
+   "evidence": [
+    {
+     "url": "https://github.com/kai-scheduler/kai-resource-management/blob/main/docs/overview.md"
+    },
+    {
+     "url": "https://github.com/kai-scheduler/KAI-Scheduler/blob/main/docs/developer/operator.md"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "kai-scheduler",
+   "to": "kai-binder",
+   "type": "resource",
+   "label": "BindRequest",
+   "origin": "curated",
+   "evidence": [
+    {
+     "url": "https://github.com/kai-scheduler/KAI-Scheduler/blob/main/docs/developer/binder.md"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "kai-scheduler",
+   "to": "runai-prometheus",
+   "type": "metrics",
+   "label": "usage history for fair share",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/go-operator/internal/run/operands/kai-operator/resources/kai_configs.go",
+     "line": 100,
+     "contains": "HistoricalUsagePrometheus"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "kai-scheduler",
+   "to": "gpu-operator",
+   "type": "reads",
+   "label": "GPU capacity from the device plugin",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "docs/installation-and-configuration/installation/install-using-helm/prerequisites-and-features.md",
+     "line": 27,
+     "contains": "provisions and manages GPUs on worker nodes"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "kube-apiserver",
+   "to": "admission-controller",
+   "type": "webhook",
+   "label": "/mutate-pod on pod create",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/admission-controller/pkg/server/server.go",
+     "line": 102,
+     "contains": "\"/mutate-pod\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "kube-apiserver",
+   "to": "kai-admission",
+   "type": "webhook",
+   "label": "KAI's webhooks",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/go-operator/internal/run/operands/kai-operator/resources/admission.go"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "init-ca",
+   "to": "admission-controller",
+   "type": "config",
+   "label": "puts the CA in the webhook configuration",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/init-ca/pkg/webhooks/webhooks.go",
+     "line": 195,
+     "contains": "CABundle"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "runtime-rules",
+   "to": "runai-prometheus",
+   "type": "metrics",
+   "label": "queries GPU idle time",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/runtime-rules/pkg/prometheus/querier.go",
+     "line": 17,
+     "contains": "runai_gpu_idle_seconds_per_workload"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "runtime-rules",
+   "to": "anyworkload-controller",
+   "type": "resource",
+   "label": "annotates or deletes WorkloadRunners",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/runtime-rules/pkg/handlers/timestamp_annotations.go",
+     "line": 55,
+     "contains": "Patch(ctx, runner"
+    },
+    {
+     "file": "runai-cluster/cluster/runtime-rules/pkg/handlers/autodeletecompleted_handler.go",
+     "line": 148,
+     "contains": "Delete(ctx, workload"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "runai-prometheus",
+   "to": "workload-exporter",
+   "type": "metrics",
+   "label": "scrapes",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/go-operator/internal/run/operands/workload-exporter/resources/service_monitors.go"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "runai-prometheus",
+   "to": "metrics-exporter",
+   "type": "metrics",
+   "label": "scrapes",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/go-operator/internal/run/operands/metrics-exporter/resources/service_monitors.go"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "runai-prometheus",
+   "to": "gpu-operator",
+   "type": "metrics",
+   "label": "scrapes the DCGM exporter",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/go-operator/internal/run/operands/templates/resources/service_monitors/service_monitors.go",
+     "line": 43,
+     "contains": "nvidia-dcgm-exporter"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "runai-prometheus",
+   "to": "kube-state-metrics",
+   "type": "metrics",
+   "label": "kube_* series for the rules",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/sdk/apis/run/v1/prometheus/definitions/rulegroups.go",
+     "line": 159,
+     "contains": "kube_pod"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "runai-prometheus",
+   "to": "knative-serving",
+   "type": "metrics",
+   "label": "scrapes its controller, autoscaler, activator, webhook",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/go-operator/internal/run/operands/knative/operand.go",
+     "line": 54,
+     "contains": "\"activator\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "knative-serving",
+   "to": "runai-prometheus",
+   "type": "metrics",
+   "label": "request metrics over OTLP",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/go-operator/internal/run/operands/prometheus/resources/prometheuses.go",
+     "line": 76,
+     "contains": "shouldEnableOTLPReceiver"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "cluster-sync",
+   "to": "gpu-operator",
+   "type": "reads",
+   "label": "GPU labels on nodes",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/cluster-sync/pkg/handlers/parsers/node_parser.go",
+     "line": 59,
+     "contains": "nvidia.com/gpu.product"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "anyworkload-controller",
+   "to": "inference-endpoint-controller",
+   "type": "resource",
+   "label": "InferenceEndpoint",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/anyworkload-controller/plugins/networking/inference_endpoint.go"
+    },
+    {
+     "file": "runai-cluster/cluster/inference-endpoint-controller/internal/controller/inferenceendpoint_controller.go",
+     "line": 345,
+     "contains": "For(&inferencev1alpha1.InferenceEndpoint{})"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "anyworkload-controller",
+   "to": "knative-serving",
+   "type": "resource",
+   "label": "applies the Knative Service a WorkloadRunner wraps (standard inference)",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "control-plane/workloads-and-policies/composer/composer_v2/inference_workloads/inference_to_knative.go",
+     "line": 26,
+     "contains": "KnativeServiceAPIVersion = \"serving.knative.dev/v1\""
+    },
+    {
+     "file": "runai-cluster/cluster/anyworkload-controller/cmd/main.go",
+     "line": 6,
+     "contains": "a thin consumer of the dromos library"
+    },
+    {
+     "file": "runai-cluster/cluster/dromos/pkg/controller/reconcile_spec.go",
+     "line": 191,
+     "contains": "failed to apply attached resource"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "anyworkload-controller",
+   "to": "cluster-redis",
+   "type": "config",
+   "label": "session store for workload oauth2-proxies",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/go-operator/internal/run/operands/anyworkload-controller/resources/secrets.go",
+     "line": 31,
+     "contains": "oAuthProxyRedisPasswordKey"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "heimdall",
+   "to": "advice-restart-controller",
+   "type": "resource",
+   "label": "Advice",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/advice-restart-controller/pkg/controller/advice_controller.go",
+     "line": 341,
+     "contains": "For(&v1alpha1.Advice{})"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "advice-restart-controller",
+   "to": "anyworkload-controller",
+   "type": "resource",
+   "label": "RestartRequest",
+   "origin": "curated",
+   "evidence": [
+    {
+     "file": "runai-cluster/cluster/advice-restart-controller/internal/workloadtype/wlr_handler.go",
+     "line": 28,
+     "contains": "RestartRequest"
+    },
+    {
+     "file": "runai-cluster/cluster/anyworkload-controller/internal/restart/handoff_reconciler.go",
+     "line": 41,
+     "contains": "RestartRequest"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "assets-service",
+   "to": "audit-service",
+   "type": "http",
+   "label": "AUDIT_SERVICE_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/assets-service/configmap.yaml",
+     "line": 14,
+     "contains": "AUDIT_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.auditService.name ($top.Values.auditService.service.port | toString) | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "assets-service",
+   "to": "authorization",
+   "type": "http",
+   "label": "AUTH_SERVICE_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/assets-service/configmap.yaml",
+     "line": 11,
+     "contains": "AUTH_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.authorization.name ($top.Values.authorization.service.port | toString) | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "assets-service",
+   "to": "cluster-service",
+   "type": "http",
+   "label": "CLUSTER_SERVICE_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/assets-service/configmap.yaml",
+     "line": 34,
+     "contains": "CLUSTER_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.clusterService.name ($top.Values.clusterService.service.port | toString) | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "assets-service",
+   "to": "datavolumes-service",
+   "type": "http",
+   "label": "DATA_VOLUMES_SERVICE_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/assets-service/configmap.yaml",
+     "line": 13,
+     "contains": "DATA_VOLUMES_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.datavolumes.name ($top.Values.datavolumes.service.port | toString) | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "assets-service",
+   "to": "k8s-objects-tracker",
+   "type": "http",
+   "label": "K8S_OBJECTS_TRACKER_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/assets-service/configmap.yaml",
+     "line": 12,
+     "contains": "K8S_OBJECTS_TRACKER_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.k8sObjectsTracker.name ($top.Values.k8sObjectsTracker.service.port | toString) | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "assets-service",
+   "to": "nats",
+   "type": "nats",
+   "label": "PUBSUB_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/assets-service/configmap.yaml",
+     "line": 36,
+     "contains": "PUBSUB_URL: {{ $top.Values.global.pubsub.url | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "assets-service",
+   "to": "org-unit-service",
+   "type": "http",
+   "label": "ORG_UNIT_SERVICE_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/assets-service/configmap.yaml",
+     "line": 35,
+     "contains": "ORG_UNIT_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.orgUnitService.name ($top.Values.orgUnitService.service.port | toString) | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "assets-service",
+   "to": "policy-service",
+   "type": "http",
+   "label": "POLICY_SERVICE_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/assets-service/configmap.yaml",
+     "line": 10,
+     "contains": "POLICY_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.policyService.name ($top.Values.policyService.service.port | toString) | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "assets-service",
+   "to": "postgresql",
+   "type": "db",
+   "label": "DB_HOST",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/assets-service/configmap.yaml",
+     "line": 18,
+     "contains": "DB_HOST: {{ $top.Values.assetsService.config.dbHost | default $top.Values.global.postgresql.auth.host | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "assets-service",
+   "to": "workloads",
+   "type": "http",
+   "label": "WORKLOADS_SERVICE_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/assets-service/configmap.yaml",
+     "line": 33,
+     "contains": "WORKLOADS_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.workloads.name ($top.Values.workloads.service.port | toString) | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "audit-service",
+   "to": "nats",
+   "type": "nats",
+   "label": "PUBSUB_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/audit-service/configmap.yaml",
+     "line": 14,
+     "contains": "PUBSUB_URL: {{ $top.Values.global.pubsub.url | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "audit-service",
+   "to": "postgresql",
+   "type": "db",
+   "label": "DB_HOST",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/audit-service/configmap.yaml",
+     "line": 23,
+     "contains": "DB_HOST: {{ $top.Values.auditService.config.dbHost | default $top.Values.global.postgresql.auth.host | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "authorization",
+   "to": "audit-service",
+   "type": "http",
+   "label": "AUDIT_SERVICE_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/authorization/configmap.yaml",
+     "line": 17,
+     "contains": "AUDIT_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.auditService.name ($top.Values.auditService.service.port | toString) | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "authorization",
+   "to": "cluster-service",
+   "type": "http",
+   "label": "CLUSTER_SERVICE_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/authorization/configmap.yaml",
+     "line": 21,
+     "contains": "CLUSTER_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.clusterService.name (toString $top.Values.clusterService.service.port) }}"
+    },
+    {
+     "file": "control-plane/authorization/pkg/config/types.go",
+     "line": 23,
+     "contains": "s.ClusterServiceUrl = \"http://runai-backend-cluster-service:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "authorization",
+   "to": "datavolumes-service",
+   "type": "http",
+   "label": "DATAVOLUMES_SERVICE_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/authorization/configmap.yaml",
+     "line": 23,
+     "contains": "DATAVOLUMES_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.datavolumes.name (toString $top.Values.datavolumes.service.port) }}"
+    },
+    {
+     "file": "control-plane/authorization/pkg/config/types.go",
+     "line": 25,
+     "contains": "s.DatavolumesServiceUrl = \"http://runai-backend-datavolumes:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "authorization",
+   "to": "nats",
+   "type": "nats",
+   "label": "CACHE_URL, PUBSUB_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/authorization/configmap.yaml",
+     "line": 43,
+     "contains": "CACHE_URL: {{ $top.Values.authorization.config.cacheUrl | default $top.Values.global.cache.url | quote }}"
+    },
+    {
+     "file": "control-plane/control-plane-chart/templates/authorization/configmap.yaml",
+     "line": 47,
+     "contains": "PUBSUB_URL: {{ $top.Values.global.pubsub.url | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "authorization",
+   "to": "org-unit-service",
+   "type": "http",
+   "label": "ORG_UNIT_SERVICE_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/authorization/configmap.yaml",
+     "line": 20,
+     "contains": "ORG_UNIT_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.orgUnitService.name (toString $top.Values.orgUnitService.service.port) }}"
+    },
+    {
+     "file": "control-plane/authorization/pkg/config/types.go",
+     "line": 22,
+     "contains": "s.OrgUnitServiceUrl = \"http://runai-backend-org-unit-service:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "authorization",
+   "to": "postgresql",
+   "type": "db",
+   "label": "DB_HOST",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/authorization/configmap.yaml",
+     "line": 29,
+     "contains": "DB_HOST: {{ $top.Values.authorization.config.dbHost | default $top.Values.global.postgresql.auth.host | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "authorization",
+   "to": "temp-backend-settings",
+   "type": "http",
+   "label": "TEMP_BACKEND_SETTINGS_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/authorization/configmap.yaml",
+     "line": 18,
+     "contains": "TEMP_BACKEND_SETTINGS_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.tempBackendSettings.name ($top.Values.tempBackendSettings.service.port | toString) | quote }}"
+    },
+    {
+     "file": "control-plane/authorization/pkg/config/types.go",
+     "line": 26,
+     "contains": "s.TempBackendSettingsUrl = \"http://runai-backend-temp-backend-settings:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "authorization",
+   "to": "tenants-manager",
+   "type": "http",
+   "label": "TENANT_SERVICE_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/authorization/configmap.yaml",
+     "line": 22,
+     "contains": "TENANT_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.tenantsManager.name ($top.Values.tenantsManager.service.port | toString ) }}"
+    },
+    {
+     "file": "control-plane/authorization/pkg/config/types.go",
+     "line": 24,
+     "contains": "s.TenantServiceUrl = \"http://runai-backend-tenants-manager:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "authorization",
+   "to": "workloads",
+   "type": "http",
+   "label": "WORKLOADS_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/authorization/configmap.yaml",
+     "line": 19,
+     "contains": "WORKLOADS_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.workloads.name (toString $top.Values.workloads.service.port) }}"
+    },
+    {
+     "file": "control-plane/authorization/pkg/config/types.go",
+     "line": 21,
+     "contains": "s.WorkloadsUrl = \"http://runai-backend-workloads:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "bff-service",
+   "to": "nats",
+   "type": "nats",
+   "label": "CACHE_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/bff-service/configmap.yaml",
+     "line": 61,
+     "contains": "CACHE_URL: {{ $top.Values.bffService.config.cacheUrl | default $top.Values.global.cache.url | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "bff-service",
+   "to": "postgresql",
+   "type": "db",
+   "label": "DB_HOST",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/bff-service/configmap.yaml",
+     "line": 53,
+     "contains": "DB_HOST: {{ $top.Values.bffService.config.dbHost | default $top.Values.global.postgresql.auth.host | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "bff-service",
+   "to": "temp-backend-settings",
+   "type": "http",
+   "label": "BACKEND_SERVICE_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/bff-service/configmap.yaml",
+     "line": 57,
+     "contains": "BACKEND_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.tempBackendSettings.name ($top.Values.tempBackendSettings.service.port | toString ) }}"
+    },
+    {
+     "file": "control-plane/bff-service/internal/config/types.go",
+     "line": 68,
+     "contains": "b.BackendUrl = \"http://runai-backend-temp-backend-settings:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "bff-service",
+   "to": "tenants-manager",
+   "type": "http",
+   "label": "default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/bff-service/internal/config/types.go",
+     "line": 69,
+     "contains": "b.TenantManagerUrl = \"http://runai-backend-tenants-manager:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "catalog-service",
+   "to": "assets-service",
+   "type": "http",
+   "label": "default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/catalog-service/pkg/config/config.go",
+     "line": 29,
+     "contains": "s.AssetsServiceUrl = \"http://runai-backend-assets-service:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "catalog-service",
+   "to": "authorization",
+   "type": "http",
+   "label": "default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/catalog-service/pkg/config/config.go",
+     "line": 28,
+     "contains": "s.AuthorizationUrl = \"http://runai-backend-authorization:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "catalog-service",
+   "to": "cluster-service",
+   "type": "http",
+   "label": "CLUSTER_SERVICE_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/catalog-service/configmap.yaml",
+     "line": 29,
+     "contains": "CLUSTER_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.clusterService.name (toString $top.Values.clusterService.service.port) }}"
+    },
+    {
+     "file": "control-plane/catalog-service/pkg/config/config.go",
+     "line": 27,
+     "contains": "s.ClusterServiceUrl = \"http://runai-backend-cluster-service:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "catalog-service",
+   "to": "postgresql",
+   "type": "db",
+   "label": "DB_HOST",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/catalog-service/configmap.yaml",
+     "line": 17,
+     "contains": "DB_HOST: {{ $top.Values.catalogService.config.dbHost | default $top.Values.global.postgresql.auth.host | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "catalog-service",
+   "to": "temp-backend-settings",
+   "type": "http",
+   "label": "TEMP_BACKEND_SETTINGS_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/catalog-service/configmap.yaml",
+     "line": 30,
+     "contains": "TEMP_BACKEND_SETTINGS_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.tempBackendSettings.name (toString $top.Values.tempBackendSettings.service.port) }}"
+    },
+    {
+     "file": "control-plane/catalog-service/pkg/config/config.go",
+     "line": 30,
+     "contains": "s.TempBackendSettingsUrl = \"http://runai-backend-temp-backend-settings:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "cli-exposer",
+   "to": "audit-service",
+   "type": "http",
+   "label": "AUDIT_SERVICE_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/cli-exposer/configmap.yaml",
+     "line": 14,
+     "contains": "AUDIT_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.auditService.name ($top.Values.auditService.service.port | toString) | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "cli-exposer",
+   "to": "nats",
+   "type": "nats",
+   "label": "PUBSUB_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/cli-exposer/configmap.yaml",
+     "line": 15,
+     "contains": "PUBSUB_URL: {{ $top.Values.global.pubsub.url | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "cluster-migrator",
+   "to": "postgresql",
+   "type": "db",
+   "label": "DB_HOST",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/helm-hooks/cluster-migrator/configmap.yaml",
+     "line": 14,
+     "contains": "DB_HOST: {{ $top.Values.clusterMigrator.config.dbHost | default $top.Values.global.postgresql.auth.host | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "cluster-service",
+   "to": "audit-service",
+   "type": "http",
+   "label": "AUDIT_SERVICE_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/cluster-service/configmap.yaml",
+     "line": 14,
+     "contains": "AUDIT_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.auditService.name ($top.Values.auditService.service.port | toString) | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "cluster-service",
+   "to": "identity-manager",
+   "type": "http",
+   "label": "IDENTITY_MNG_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/cluster-service/configmap.yaml",
+     "line": 17,
+     "contains": "IDENTITY_MNG_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.identityManager.name ($top.Values.identityManager.service.port | toString ) }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "cluster-service",
+   "to": "nats",
+   "type": "nats",
+   "label": "CACHE_URL, PUBSUB_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/cluster-service/configmap.yaml",
+     "line": 37,
+     "contains": "CACHE_URL: {{ $top.Values.clusterService.config.cacheUrl | default $top.Values.global.cache.url | quote }}"
+    },
+    {
+     "file": "control-plane/control-plane-chart/templates/cluster-service/configmap.yaml",
+     "line": 85,
+     "contains": "PUBSUB_URL: {{ $top.Values.global.pubsub.url | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "cluster-service",
+   "to": "org-unit-service",
+   "type": "http",
+   "label": "ORG_UNIT_SVC_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/cluster-service/configmap.yaml",
+     "line": 80,
+     "contains": "ORG_UNIT_SVC_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.orgUnitService.name (toString $top.Values.orgUnitService.service.port) }}"
+    },
+    {
+     "file": "control-plane/cluster-service/pkg/config/types.go",
+     "line": 86,
+     "contains": "a.OrgUnitServiceUrl = \"http://runai-backend-org-unit-service:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "cluster-service",
+   "to": "postgresql",
+   "type": "db",
+   "label": "DB_HOST",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/cluster-service/configmap.yaml",
+     "line": 23,
+     "contains": "DB_HOST: {{ $top.Values.clusterService.config.dbHost | default $top.Values.global.postgresql.auth.host | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "cluster-service",
+   "to": "temp-backend-settings",
+   "type": "http",
+   "label": "TEMP_BACKEND_SETTINGS_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/cluster-service/configmap.yaml",
+     "line": 18,
+     "contains": "TEMP_BACKEND_SETTINGS_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.tempBackendSettings.name ($top.Values.tempBackendSettings.service.port | toString) | quote }}"
+    },
+    {
+     "file": "control-plane/cluster-service/pkg/config/types.go",
+     "line": 66,
+     "contains": "b.TempBackendSettingsUrl = \"http://runai-backend-temp-backend-settings:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "cluster-service",
+   "to": "tenants-manager",
+   "type": "http",
+   "label": "default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/cluster-service/pkg/config/types.go",
+     "line": 87,
+     "contains": "a.TenantsManagerServiceUrl = \"http://runai-backend-tenants-manager:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "cluster-service",
+   "to": "workloads",
+   "type": "http",
+   "label": "WORKLOADS_SVC_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/cluster-service/configmap.yaml",
+     "line": 81,
+     "contains": "WORKLOADS_SVC_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.workloads.name ($top.Values.workloads.service.port | toString) }}"
+    },
+    {
+     "file": "control-plane/cluster-service/pkg/config/types.go",
+     "line": 88,
+     "contains": "a.WorkloadsServiceUrl = \"http://runai-backend-workloads:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "datavolumes-service",
+   "to": "audit-service",
+   "type": "http",
+   "label": "AUDIT_SERVICE_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/datavolumes-service/configmap.yaml",
+     "line": 16,
+     "contains": "AUDIT_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.auditService.name ($top.Values.auditService.service.port | toString) | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "datavolumes-service",
+   "to": "authorization",
+   "type": "http",
+   "label": "AUTHORIZATION_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/datavolumes-service/configmap.yaml",
+     "line": 34,
+     "contains": "AUTHORIZATION_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.authorization.name ($top.Values.authorization.service.port | toString) | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "datavolumes-service",
+   "to": "cluster-service",
+   "type": "http",
+   "label": "CLUSTER_SERVICE_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/datavolumes-service/configmap.yaml",
+     "line": 33,
+     "contains": "CLUSTER_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.clusterService.name (toString $top.Values.clusterService.service.port) }}"
+    },
+    {
+     "file": "control-plane/datavolumes-service/pkg/config/config.go",
+     "line": 29,
+     "contains": "c.ClusterServiceUrl = \"http://runai-backend-cluster-service:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "datavolumes-service",
+   "to": "identity-manager",
+   "type": "http",
+   "label": "AUTH_SERVICE_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/datavolumes-service/configmap.yaml",
+     "line": 35,
+     "contains": "AUTH_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.identityManager.name ($top.Values.identityManager.service.port | toString) | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "datavolumes-service",
+   "to": "nats",
+   "type": "nats",
+   "label": "CACHE_URL, PUBSUB_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/datavolumes-service/configmap.yaml",
+     "line": 27,
+     "contains": "CACHE_URL: {{ $top.Values.datavolumes.config.cacheUrl | default $top.Values.global.cache.url | quote }}"
+    },
+    {
+     "file": "control-plane/control-plane-chart/templates/datavolumes-service/configmap.yaml",
+     "line": 40,
+     "contains": "PUBSUB_URL: {{ $top.Values.global.pubsub.url | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "datavolumes-service",
+   "to": "org-unit-service",
+   "type": "http",
+   "label": "ORG_UNIT_SERVICE_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/datavolumes-service/configmap.yaml",
+     "line": 31,
+     "contains": "ORG_UNIT_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.orgUnitService.name (toString $top.Values.orgUnitService.service.port) }}"
+    },
+    {
+     "file": "control-plane/datavolumes-service/pkg/config/config.go",
+     "line": 28,
+     "contains": "c.OrgUnitServiceUrl = \"http://runai-backend-org-unit-service:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "datavolumes-service",
+   "to": "postgresql",
+   "type": "db",
+   "label": "DB_HOST",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/datavolumes-service/configmap.yaml",
+     "line": 19,
+     "contains": "DB_HOST: {{ $top.Values.datavolumes.config.dbHost | default $top.Values.global.postgresql.auth.host | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "datavolumes-service",
+   "to": "temp-backend-settings",
+   "type": "http",
+   "label": "BACKEND_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/datavolumes-service/configmap.yaml",
+     "line": 32,
+     "contains": "BACKEND_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.tempBackendSettings.name (toString $top.Values.tempBackendSettings.service.port) }}"
+    },
+    {
+     "file": "control-plane/datavolumes-service/pkg/config/config.go",
+     "line": 30,
+     "contains": "c.BackendUrl = \"http://runai-backend-temp-backend-settings:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "gateway-hub",
+   "to": "cluster-service",
+   "type": "http",
+   "label": "CLUSTER_SERVICE_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/traefik/gateway-hub-configmap.yaml",
+     "line": 16,
+     "contains": "CLUSTER_SERVICE_URL: {{ printf \"http://%s-%s:%s\" .Values.fullnameOverride .Values.clusterService.name (.Values.clusterService.service.port | toString) | quote }}"
+    },
+    {
+     "file": "control-plane/gateway-hub/pkg/config/types.go",
+     "line": 18,
+     "contains": "c.ClusterServiceURL = \"http://runai-backend-cluster-service:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "gateway-hub",
+   "to": "keycloak",
+   "type": "http",
+   "label": "KEYCLOAK_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/traefik/gateway-hub-configmap.yaml",
+     "line": 11,
+     "contains": "KEYCLOAK_URL: {{ printf \"%s/auth\" .Values.global.keycloakx.host | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "gateway-hub",
+   "to": "tenants-manager",
+   "type": "http",
+   "label": "TENANTS_MANAGER_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/traefik/gateway-hub-configmap.yaml",
+     "line": 15,
+     "contains": "TENANTS_MANAGER_URL: {{ printf \"http://%s-%s:%s\" .Values.fullnameOverride .Values.tenantsManager.name (.Values.tenantsManager.service.port | toString) | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "identity-manager",
+   "to": "audit-service",
+   "type": "http",
+   "label": "AUDIT_SERVICE_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/identity-manager/configmap.yaml",
+     "line": 24,
+     "contains": "AUDIT_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.auditService.name ($top.Values.auditService.service.port | toString) | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "identity-manager",
+   "to": "keycloak",
+   "type": "http",
+   "label": "KEYCLOAK_HOST",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/identity-manager/configmap.yaml",
+     "line": 6,
+     "contains": "KEYCLOAK_HOST: {{ $top.Values.global.keycloakx.host | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "identity-manager",
+   "to": "nats",
+   "type": "nats",
+   "label": "PUBSUB_URL, CACHE_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/identity-manager/configmap.yaml",
+     "line": 43,
+     "contains": "PUBSUB_URL: {{ $top.Values.global.pubsub.url | quote }}"
+    },
+    {
+     "file": "control-plane/control-plane-chart/templates/identity-manager/configmap.yaml",
+     "line": 75,
+     "contains": "CACHE_URL: {{ $top.Values.identityManager.config.cacheUrl | default $top.Values.global.cache.url | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "identity-manager",
+   "to": "notifications-service",
+   "type": "http",
+   "label": "NOTIFY_NOTIFY_URL, NOTIFY_CONFIG_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/identity-manager/configmap.yaml",
+     "line": 56,
+     "contains": "NOTIFY_NOTIFY_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.notificationsService.name (toString $top.Values.notificationsService.service.port) }}"
+    },
+    {
+     "file": "control-plane/control-plane-chart/templates/identity-manager/configmap.yaml",
+     "line": 57,
+     "contains": "NOTIFY_CONFIG_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.notificationsService.name (toString $top.Values.notificationsService.config.app.api_port) }}"
+    },
+    {
+     "file": "control-plane/identity-manager/pkg/config/types.go",
+     "line": 49,
+     "contains": "c.NotifyUrl = \"http://runai-backend-notifications-service:5000\""
+    },
+    {
+     "file": "control-plane/identity-manager/pkg/config/types.go",
+     "line": 50,
+     "contains": "c.ConfigUrl = \"http://runai-backend-notifications-service:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "identity-manager",
+   "to": "notifications-service",
+   "type": "smtp",
+   "label": "SMTP_HOST",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/identity-manager/configmap.yaml",
+     "line": 69,
+     "contains": "SMTP_HOST: {{ $top.Values.identityManager.config.smtpHost | default (printf \"%s-%s\" $top.Values.fullnameOverride $top.Values.notificationsService.name) | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "identity-manager",
+   "to": "postgresql",
+   "type": "db",
+   "label": "DB_HOST",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/identity-manager/configmap.yaml",
+     "line": 33,
+     "contains": "DB_HOST: {{ $top.Values.identityManager.config.dbHost | default $top.Values.global.postgresql.auth.host | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "identity-manager",
+   "to": "tenants-manager",
+   "type": "http",
+   "label": "TENANT_MNG_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/identity-manager/configmap.yaml",
+     "line": 7,
+     "contains": "TENANT_MNG_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.tenantsManager.name ($top.Values.tenantsManager.service.port | toString ) }}"
+    },
+    {
+     "file": "control-plane/identity-manager/pkg/config/types.go",
+     "line": 34,
+     "contains": "i.TenantsManagerUrl = \"http://runai-backend-tenants-manager:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "k8s-objects-tracker",
+   "to": "audit-service",
+   "type": "http",
+   "label": "AUDIT_SERVICE_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/k8s-objects-tracker/configmap.yaml",
+     "line": 14,
+     "contains": "AUDIT_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.auditService.name ($top.Values.auditService.service.port | toString) | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "k8s-objects-tracker",
+   "to": "authorization",
+   "type": "http",
+   "label": "AUTHORIZATION_SERVICE_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/k8s-objects-tracker/configmap.yaml",
+     "line": 16,
+     "contains": "AUTHORIZATION_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.authorization.name ($top.Values.authorization.service.port | toString) | quote }}"
+    },
+    {
+     "file": "control-plane/k8s-objects-tracker/pkg/config/config.go",
+     "line": 46,
+     "contains": "sc.AuthorizationUrl = \"http://runai-backend-authorization:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "k8s-objects-tracker",
+   "to": "cluster-service",
+   "type": "http",
+   "label": "default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/k8s-objects-tracker/pkg/config/config.go",
+     "line": 44,
+     "contains": "sc.ClusterServiceUrl = \"http://runai-backend-cluster-service:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "k8s-objects-tracker",
+   "to": "nats",
+   "type": "nats",
+   "label": "PUBSUB_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/k8s-objects-tracker/configmap.yaml",
+     "line": 35,
+     "contains": "PUBSUB_URL: {{ $top.Values.global.pubsub.url | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "k8s-objects-tracker",
+   "to": "org-unit-service",
+   "type": "http",
+   "label": "ORG_UNIT_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/k8s-objects-tracker/configmap.yaml",
+     "line": 15,
+     "contains": "ORG_UNIT_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.orgUnitService.name ($top.Values.orgUnitService.service.port | toString) | quote }}"
+    },
+    {
+     "file": "control-plane/k8s-objects-tracker/pkg/config/config.go",
+     "line": 45,
+     "contains": "sc.OrgUnitUrl = \"http://runai-backend-org-unit-service:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "k8s-objects-tracker",
+   "to": "postgresql",
+   "type": "db",
+   "label": "DB_HOST",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/k8s-objects-tracker/configmap.yaml",
+     "line": 19,
+     "contains": "DB_HOST: {{ $top.Values.k8sObjectsTracker.config.dbHost | default $top.Values.global.postgresql.auth.host | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "metric-stores-migrator",
+   "to": "tenants-manager",
+   "type": "http",
+   "label": "TENANTS_MANAGER_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/helm-hooks/metrics-stores-migrator/configmap.yaml",
+     "line": 9,
+     "contains": "TENANTS_MANAGER_URL:  {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.tenantsManager.name ($top.Values.tenantsManager.service.port | toString) | quote }}"
+    },
+    {
+     "file": "control-plane/metric-stores-migrator/internal/tenants_client.go",
+     "line": 29,
+     "contains": "tc.ServiceUrl = \"http://runai-backend-tenants-manager:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "metrics-service",
+   "to": "audit-service",
+   "type": "http",
+   "label": "AUDIT_SERVICE_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/metrics-service/configmap.yaml",
+     "line": 15,
+     "contains": "AUDIT_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.auditService.name ($top.Values.auditService.service.port | toString) | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "metrics-service",
+   "to": "cluster-service",
+   "type": "http",
+   "label": "default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/metrics-service/internal/clusters/config.go",
+     "line": 19,
+     "contains": "cc.ServiceUrl = \"http://runai-backend-cluster-service:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "metrics-service",
+   "to": "nats",
+   "type": "nats",
+   "label": "PUBSUB_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/metrics-service/configmap.yaml",
+     "line": 22,
+     "contains": "PUBSUB_URL: {{ $top.Values.global.pubsub.url | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "metrics-service",
+   "to": "postgresql",
+   "type": "db",
+   "label": "DB_HOST",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/metrics-service/configmap.yaml",
+     "line": 19,
+     "contains": "DB_HOST: {{ $top.Values.metricsService.config.dbHost | default $top.Values.global.postgresql.auth.host | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "metrics-service",
+   "to": "tenants-manager",
+   "type": "http",
+   "label": "default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/metrics-service/internal/tenants/config.go",
+     "line": 13,
+     "contains": "tc.ServiceUrl = \"http://runai-backend-tenants-manager:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "metrics-service",
+   "to": "thanos-query",
+   "type": "http",
+   "label": "default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/metrics-service/internal/datasources/config.go",
+     "line": 13,
+     "contains": "dc.DatasourceUrl = \"http://runai-backend-thanos-query:9090\""
+    },
+    {
+     "file": "control-plane/metrics-service/internal/providers/config.go",
+     "line": 35,
+     "contains": "Url: \"http://runai-backend-thanos-query:9090\","
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "notifications-proxy",
+   "to": "audit-service",
+   "type": "http",
+   "label": "AUDIT_SERVICE_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/notifications-proxy/configmap.yaml",
+     "line": 14,
+     "contains": "AUDIT_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.auditService.name ($top.Values.auditService.service.port | toString) | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "notifications-proxy",
+   "to": "nats",
+   "type": "nats",
+   "label": "PUBSUB_URL, CACHE_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/notifications-proxy/configmap.yaml",
+     "line": 20,
+     "contains": "PUBSUB_URL: {{ $top.Values.global.pubsub.url | quote }}"
+    },
+    {
+     "file": "control-plane/control-plane-chart/templates/notifications-proxy/configmap.yaml",
+     "line": 30,
+     "contains": "CACHE_URL: {{ $top.Values.global.cache.url | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "notifications-proxy",
+   "to": "notifications-service",
+   "type": "http",
+   "label": "NOTIFY_CONFIG_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/notifications-proxy/configmap.yaml",
+     "line": 34,
+     "contains": "NOTIFY_CONFIG_URL: {{ $top.Values.notificationsProxy.config.notificationConfigUrl | default (printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.notificationsService.name (toString $top.Values.notificationsService.config.app.api_port)) | quote }}"
+    },
+    {
+     "file": "control-plane/notifications-proxy/internal/config/config.go",
+     "line": 33,
+     "contains": "c.NotifyConfigUrl = \"http://runai-backend-notifications-service:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "notifications-proxy",
+   "to": "postgresql",
+   "type": "db",
+   "label": "DB_HOST",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/notifications-proxy/configmap.yaml",
+     "line": 16,
+     "contains": "DB_HOST: {{ $top.Values.notificationsProxy.config.dbHost | default $top.Values.global.postgresql.auth.host | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "org-unit-helper",
+   "to": "postgresql",
+   "type": "db",
+   "label": "DB_HOST",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/org-unit-helper/configmap.yaml",
+     "line": 10,
+     "contains": "DB_HOST: {{ $top.Values.orgUnitService.config.dbHost | default $top.Values.global.postgresql.auth.host | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "org-unit-helper",
+   "to": "tenants-manager",
+   "type": "http",
+   "label": "TENANTS_MANAGER_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/org-unit-helper/configmap.yaml",
+     "line": 14,
+     "contains": "TENANTS_MANAGER_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.tenantsManager.name ($top.Values.tenantsManager.service.port | toString ) }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "org-unit-service",
+   "to": "audit-service",
+   "type": "http",
+   "label": "AUDIT_SERVICE_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/org-unit-service/configmap.yaml",
+     "line": 17,
+     "contains": "AUDIT_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.auditService.name ($top.Values.auditService.service.port | toString) | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "org-unit-service",
+   "to": "cluster-service",
+   "type": "http",
+   "label": "CLUSTER_SERVICE_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/org-unit-service/configmap.yaml",
+     "line": 44,
+     "contains": "CLUSTER_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.clusterService.name ($top.Values.clusterService.service.port | toString) | quote }}"
+    },
+    {
+     "file": "control-plane/org-unit-service/pkg/config/config.go",
+     "line": 82,
+     "contains": "c.ClustersServiceUrl = \"http://runai-backend-cluster-service:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "org-unit-service",
+   "to": "datavolumes-service",
+   "type": "http",
+   "label": "DATAVOLUMES_SERVICE_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/org-unit-service/configmap.yaml",
+     "line": 46,
+     "contains": "DATAVOLUMES_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.datavolumes.name (toString $top.Values.datavolumes.service.port) }}"
+    },
+    {
+     "file": "control-plane/org-unit-service/pkg/config/config.go",
+     "line": 84,
+     "contains": "c.DatavolumesServiceUrl = \"http://runai-backend-datavolumes:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "org-unit-service",
+   "to": "nats",
+   "type": "nats",
+   "label": "CACHE_URL, PUBSUB_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/org-unit-service/configmap.yaml",
+     "line": 33,
+     "contains": "CACHE_URL: {{ $top.Values.orgUnitService.config.cacheUrl | default $top.Values.global.cache.url | quote }}"
+    },
+    {
+     "file": "control-plane/control-plane-chart/templates/org-unit-service/configmap.yaml",
+     "line": 50,
+     "contains": "PUBSUB_URL: {{ $top.Values.global.pubsub.url | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "org-unit-service",
+   "to": "postgresql",
+   "type": "db",
+   "label": "DB_HOST",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/org-unit-service/configmap.yaml",
+     "line": 20,
+     "contains": "DB_HOST: {{ $top.Values.orgUnitService.config.dbHost | default $top.Values.global.postgresql.auth.host | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "org-unit-service",
+   "to": "temp-backend-settings",
+   "type": "http",
+   "label": "TEMP_BACKEND_SETTINGS_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/org-unit-service/configmap.yaml",
+     "line": 43,
+     "contains": "TEMP_BACKEND_SETTINGS_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.tempBackendSettings.name ($top.Values.tempBackendSettings.service.port | toString) | quote }}"
+    },
+    {
+     "file": "control-plane/org-unit-service/pkg/config/config.go",
+     "line": 80,
+     "contains": "c.TempBackendSettingsUrl = \"http://runai-backend-temp-backend-settings:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "org-unit-service",
+   "to": "tenants-manager",
+   "type": "http",
+   "label": "TENANTS_MANAGER_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/org-unit-service/configmap.yaml",
+     "line": 47,
+     "contains": "TENANTS_MANAGER_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.tenantsManager.name ($top.Values.tenantsManager.service.port | toString ) }}"
+    },
+    {
+     "file": "control-plane/org-unit-service/pkg/config/config.go",
+     "line": 81,
+     "contains": "c.TenantsManagerUrl = \"http://runai-backend-tenants-manager:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "org-unit-service",
+   "to": "workloads",
+   "type": "http",
+   "label": "WORKLOADS_SERVICE_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/org-unit-service/configmap.yaml",
+     "line": 45,
+     "contains": "WORKLOADS_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.workloads.name ($top.Values.workloads.service.port | toString) | quote }}"
+    },
+    {
+     "file": "control-plane/org-unit-service/pkg/config/config.go",
+     "line": 83,
+     "contains": "c.WorkloadsServiceUrl = \"http://runai-backend-workloads:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "policy-service",
+   "to": "assets-service",
+   "type": "http",
+   "label": "ASSETS_SERVICE_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/policy-service/configmap.yaml",
+     "line": 13,
+     "contains": "ASSETS_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.assetsService.name ($top.Values.assetsService.service.port | toString) | quote }}"
+    },
+    {
+     "file": "control-plane/policy-service/pkg/config/config.go",
+     "line": 45,
+     "contains": "sc.AssetsServiceUrl = \"http://runai-backend-assets-service:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "policy-service",
+   "to": "audit-service",
+   "type": "http",
+   "label": "AUDIT_SERVICE_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/policy-service/configmap.yaml",
+     "line": 11,
+     "contains": "AUDIT_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.auditService.name ($top.Values.auditService.service.port | toString) | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "policy-service",
+   "to": "authorization",
+   "type": "http",
+   "label": "AUTH_SERVICE_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/policy-service/configmap.yaml",
+     "line": 12,
+     "contains": "AUTH_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.authorization.name ($top.Values.authorization.service.port | toString) | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "policy-service",
+   "to": "cluster-service",
+   "type": "http",
+   "label": "CLUSTER_SERVICE_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/policy-service/configmap.yaml",
+     "line": 32,
+     "contains": "CLUSTER_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.clusterService.name ($top.Values.clusterService.service.port | toString) | quote }}"
+    },
+    {
+     "file": "control-plane/policy-service/pkg/config/config.go",
+     "line": 46,
+     "contains": "sc.ClusterServiceUrl = \"http://runai-backend-cluster-service:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "policy-service",
+   "to": "nats",
+   "type": "nats",
+   "label": "PUBSUB_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/policy-service/configmap.yaml",
+     "line": 33,
+     "contains": "PUBSUB_URL: {{ $top.Values.global.pubsub.url | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "policy-service",
+   "to": "org-unit-service",
+   "type": "http",
+   "label": "ORG_UNIT_SERVICE_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/policy-service/configmap.yaml",
+     "line": 14,
+     "contains": "ORG_UNIT_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.orgUnitService.name ($top.Values.orgUnitService.service.port | toString) | quote }}"
+    },
+    {
+     "file": "control-plane/policy-service/pkg/config/config.go",
+     "line": 47,
+     "contains": "sc.OrgUnitServiceUrl = \"http://runai-backend-org-unit-service:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "policy-service",
+   "to": "postgresql",
+   "type": "db",
+   "label": "DB_HOST",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/policy-service/configmap.yaml",
+     "line": 18,
+     "contains": "DB_HOST: {{ $top.Values.policyService.config.dbHost | default $top.Values.global.postgresql.auth.host | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "temp-backend-settings",
+   "to": "authorization",
+   "type": "http",
+   "label": "AUTHORIZATION_SERVICE_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/temp-backend-settings/configmap.yaml",
+     "line": 26,
+     "contains": "AUTHORIZATION_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.authorization.name ($top.Values.authorization.service.port | toString) | quote }}"
+    },
+    {
+     "file": "control-plane/temp-backend-settings/pkg/config/types.go",
+     "line": 30,
+     "contains": "s.AuthorizationServiceURL = \"http://runai-backend-authorization:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "temp-backend-settings",
+   "to": "bff-service",
+   "type": "http",
+   "label": "BFF_SERVICE_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/temp-backend-settings/configmap.yaml",
+     "line": 21,
+     "contains": "BFF_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.bffService.name ($top.Values.bffService.service.port | toString) | quote }}"
+    },
+    {
+     "file": "control-plane/temp-backend-settings/pkg/config/types.go",
+     "line": 25,
+     "contains": "s.BffServiceURL = \"http://runai-backend-bff-service:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "temp-backend-settings",
+   "to": "catalog-service",
+   "type": "http",
+   "label": "CATALOG_SERVICE_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/temp-backend-settings/configmap.yaml",
+     "line": 25,
+     "contains": "CATALOG_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.catalogService.name ($top.Values.catalogService.service.port | toString) | quote }}"
+    },
+    {
+     "file": "control-plane/temp-backend-settings/pkg/config/types.go",
+     "line": 28,
+     "contains": "s.CatalogServiceURL = \"http://runai-backend-catalog-service:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "temp-backend-settings",
+   "to": "cluster-service",
+   "type": "http",
+   "label": "CLUSTER_SERVICE_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/temp-backend-settings/configmap.yaml",
+     "line": 18,
+     "contains": "CLUSTER_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.clusterService.name ($top.Values.clusterService.service.port | toString) | quote }}"
+    },
+    {
+     "file": "control-plane/temp-backend-settings/pkg/config/types.go",
+     "line": 22,
+     "contains": "s.ClusterServiceURL = \"http://runai-backend-cluster-service:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "temp-backend-settings",
+   "to": "datavolumes-service",
+   "type": "http",
+   "label": "DATAVOLUMES_SERVICE_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/temp-backend-settings/configmap.yaml",
+     "line": 22,
+     "contains": "DATAVOLUMES_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.datavolumes.name ($top.Values.datavolumes.service.port | toString) | quote }}"
+    },
+    {
+     "file": "control-plane/temp-backend-settings/pkg/config/types.go",
+     "line": 29,
+     "contains": "s.DatavolumesServiceURL = \"http://runai-backend-datavolumes-service:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "temp-backend-settings",
+   "to": "identity-manager",
+   "type": "http",
+   "label": "IDENTITY_MANAGER_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/temp-backend-settings/configmap.yaml",
+     "line": 20,
+     "contains": "IDENTITY_MANAGER_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.identityManager.name ($top.Values.identityManager.service.port | toString) | quote }}"
+    },
+    {
+     "file": "control-plane/temp-backend-settings/pkg/config/types.go",
+     "line": 24,
+     "contains": "s.IdentityManagerURL = \"http://runai-backend-identity-manager:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "temp-backend-settings",
+   "to": "org-unit-service",
+   "type": "http",
+   "label": "default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/temp-backend-settings/pkg/config/types.go",
+     "line": 26,
+     "contains": "s.OrgUnitServiceURL = \"http://runai-backend-org-unit-service:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "temp-backend-settings",
+   "to": "postgresql",
+   "type": "db",
+   "label": "DB_HOST",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/temp-backend-settings/configmap.yaml",
+     "line": 13,
+     "contains": "DB_HOST: {{ $top.Values.tempBackendSettings.config.dbHost | default $top.Values.global.postgresql.auth.host | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "temp-backend-settings",
+   "to": "tenants-manager",
+   "type": "http",
+   "label": "TENANT_MANAGER_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/temp-backend-settings/configmap.yaml",
+     "line": 19,
+     "contains": "TENANT_MANAGER_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.tenantsManager.name ($top.Values.tenantsManager.service.port | toString) | quote }}"
+    },
+    {
+     "file": "control-plane/temp-backend-settings/pkg/config/types.go",
+     "line": 23,
+     "contains": "s.TenantManagerURL = \"http://runai-backend-tenants-manager:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "temp-backend-settings",
+   "to": "workloads",
+   "type": "http",
+   "label": "WORKLOADS_SERVICE_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/temp-backend-settings/configmap.yaml",
+     "line": 23,
+     "contains": "WORKLOADS_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.workloads.name ($top.Values.workloads.service.port | toString) | quote }}"
+    },
+    {
+     "file": "control-plane/temp-backend-settings/pkg/config/types.go",
+     "line": 27,
+     "contains": "s.WorkloadsServiceURL = \"http://runai-backend-workloads:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "tenants-manager",
+   "to": "audit-service",
+   "type": "http",
+   "label": "AUDIT_SERVICE_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/tenants-manager/configmap.yaml",
+     "line": 15,
+     "contains": "AUDIT_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.auditService.name ($top.Values.auditService.service.port | toString) | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "tenants-manager",
+   "to": "bff-service",
+   "type": "http",
+   "label": "default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/tenants-manager/pkg/config/types.go",
+     "line": 74,
+     "contains": "c.ServiceUrl = \"http://runai-backend-bff-service:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "tenants-manager",
+   "to": "identity-manager",
+   "type": "http",
+   "label": "IDENTITY_MNG_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/tenants-manager/configmap.yaml",
+     "line": 31,
+     "contains": "IDENTITY_MNG_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.identityManager.name ($top.Values.identityManager.service.port | toString ) }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "tenants-manager",
+   "to": "nats",
+   "type": "nats",
+   "label": "CACHE_URL, PUBSUB_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/tenants-manager/configmap.yaml",
+     "line": 43,
+     "contains": "CACHE_URL: {{ $top.Values.tenantsManager.config.cacheUrl | default $top.Values.global.cache.url | quote }}"
+    },
+    {
+     "file": "control-plane/control-plane-chart/templates/tenants-manager/configmap.yaml",
+     "line": 48,
+     "contains": "PUBSUB_URL: {{ $top.Values.global.pubsub.url | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "tenants-manager",
+   "to": "postgresql",
+   "type": "db",
+   "label": "DB_HOST",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/tenants-manager/configmap.yaml",
+     "line": 18,
+     "contains": "DB_HOST: {{ $top.Values.tenantsManager.config.dbHost | default $top.Values.global.postgresql.auth.host | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "traefik",
+   "to": "assets-service",
+   "type": "route",
+   "label": "routes requests",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/traefik/configmap.yaml",
+     "line": 164,
+     "contains": "service: assets-service"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "traefik",
+   "to": "audit-service",
+   "type": "route",
+   "label": "routes requests",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/traefik/configmap.yaml",
+     "line": 300,
+     "contains": "service: audit-service"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "traefik",
+   "to": "authorization",
+   "type": "route",
+   "label": "routes requests",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/traefik/configmap.yaml",
+     "line": 155,
+     "contains": "service: authorization-service"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "traefik",
+   "to": "bff-service",
+   "type": "route",
+   "label": "routes requests",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/traefik/configmap.yaml",
+     "line": 326,
+     "contains": "service: bff-service"
+    },
+    {
+     "file": "control-plane/control-plane-chart/templates/traefik/configmap.yaml",
+     "line": 335,
+     "contains": "service: bff-service"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "traefik",
+   "to": "catalog-service",
+   "type": "route",
+   "label": "routes requests",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/traefik/configmap.yaml",
+     "line": 220,
+     "contains": "service: catalog-service"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "traefik",
+   "to": "cli-exposer",
+   "type": "route",
+   "label": "routes requests",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/traefik/configmap.yaml",
+     "line": 283,
+     "contains": "service: cli-exposer"
+    },
+    {
+     "file": "control-plane/control-plane-chart/templates/traefik/configmap.yaml",
+     "line": 292,
+     "contains": "service: cli-exposer"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "traefik",
+   "to": "cluster-api",
+   "type": "route",
+   "label": "routes /cluster-api",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/traefik/configmap.yaml",
+     "line": 380,
+     "contains": "service: cluster-api"
+    }
+   ],
+   "crossing": true
+  },
+  {
+   "from": "traefik",
+   "to": "cluster-service",
+   "type": "route",
+   "label": "routes requests",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/traefik/configmap.yaml",
+     "line": 210,
+     "contains": "service: cluster-service"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "traefik",
+   "to": "datavolumes-service",
+   "type": "route",
+   "label": "routes requests",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/traefik/configmap.yaml",
+     "line": 265,
+     "contains": "service: datavolumes-service"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "traefik",
+   "to": "frontend",
+   "type": "route",
+   "label": "routes requests",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/traefik/configmap.yaml",
+     "line": 139,
+     "contains": "service: frontend-service"
+    },
+    {
+     "file": "control-plane/control-plane-chart/templates/traefik/configmap.yaml",
+     "line": 466,
+     "contains": "service: frontend-service"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "traefik",
+   "to": "identity-manager",
+   "type": "route",
+   "label": "routes requests",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/traefik/configmap.yaml",
+     "line": 182,
+     "contains": "service: identity-manager-service"
+    },
+    {
+     "file": "control-plane/control-plane-chart/templates/traefik/configmap.yaml",
+     "line": 191,
+     "contains": "service: identity-manager-service"
+    },
+    {
+     "file": "control-plane/control-plane-chart/templates/traefik/configmap.yaml",
+     "line": 199,
+     "contains": "service: identity-manager-service"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "traefik",
+   "to": "k8s-objects-tracker",
+   "type": "route",
+   "label": "routes requests",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/traefik/configmap.yaml",
+     "line": 274,
+     "contains": "service: k8s-objects-tracker"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "traefik",
+   "to": "keycloak",
+   "type": "route",
+   "label": "routes /auth, routes /auth/realms/runai/broker/oidc/endpoint",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/traefik/configmap.yaml",
+     "line": 349,
+     "contains": "service: keycloak-service"
+    },
+    {
+     "file": "control-plane/control-plane-chart/templates/traefik/configmap.yaml",
+     "line": 357,
+     "contains": "service: keycloak-service"
+    },
+    {
+     "file": "control-plane/control-plane-chart/templates/traefik/configmap.yaml",
+     "line": 366,
+     "contains": "service: keycloak-service"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "traefik",
+   "to": "notifications-proxy",
+   "type": "route",
+   "label": "routes requests",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/traefik/configmap.yaml",
+     "line": 309,
+     "contains": "service: notifications-proxy"
+    },
+    {
+     "file": "control-plane/control-plane-chart/templates/traefik/configmap.yaml",
+     "line": 318,
+     "contains": "service: notifications-proxy"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "traefik",
+   "to": "org-unit-service",
+   "type": "route",
+   "label": "routes requests",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/traefik/configmap.yaml",
+     "line": 256,
+     "contains": "service: org-unit-service"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "traefik",
+   "to": "policy-service",
+   "type": "route",
+   "label": "routes requests",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/traefik/configmap.yaml",
+     "line": 173,
+     "contains": "service: policy-service"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "traefik",
+   "to": "telemetry-service",
+   "type": "route",
+   "label": "routes /api/v1/receive",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/traefik/configmap.yaml",
+     "line": 394,
+     "contains": "service: telemetry-service"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "traefik",
+   "to": "temp-backend-settings",
+   "type": "route",
+   "label": "routes requests",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/traefik/configmap.yaml",
+     "line": 404,
+     "contains": "service: temp-backend-settings-service"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "traefik",
+   "to": "tenants-manager",
+   "type": "route",
+   "label": "routes requests",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/traefik/configmap.yaml",
+     "line": 145,
+     "contains": "service: tenants-manager-service"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "traefik",
+   "to": "thanos-receive",
+   "type": "route",
+   "label": "routes /api/v1/receive",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/traefik/configmap.yaml",
+     "line": 387,
+     "contains": "service: thanos-service"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "traefik",
+   "to": "unleash-edge",
+   "type": "route",
+   "label": "routes /api/frontend",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/traefik/configmap.yaml",
+     "line": 343,
+     "contains": "service: unleash-edge-service"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "traefik",
+   "to": "workloads",
+   "type": "route",
+   "label": "routes requests",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/traefik/configmap.yaml",
+     "line": 247,
+     "contains": "service: workloads-service"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "traefik",
+   "to": "workloads-helper",
+   "type": "route",
+   "label": "routes requests",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/traefik/configmap.yaml",
+     "line": 229,
+     "contains": "service: workloads-helper"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "traefik",
+   "to": "workloads-manager",
+   "type": "route",
+   "label": "routes requests",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/traefik/configmap.yaml",
+     "line": 238,
+     "contains": "service: workloads-manager"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "workloads",
+   "to": "assets-service",
+   "type": "http",
+   "label": "ASSETS_SERVICE_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/workloads-service/configmap.yaml",
+     "line": 37,
+     "contains": "ASSETS_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.assetsService.name ($top.Values.assetsService.service.port | toString) | quote }}"
+    },
+    {
+     "file": "control-plane/workloads/pkg/config/config.go",
+     "line": 137,
+     "contains": "c.AssetsServiceUrl = \"http://runai-backend-assets-service:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "workloads",
+   "to": "audit-service",
+   "type": "http",
+   "label": "AUDIT_SERVICE_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/workloads-service/configmap.yaml",
+     "line": 15,
+     "contains": "AUDIT_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.auditService.name ($top.Values.auditService.service.port | toString) | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "workloads",
+   "to": "authorization",
+   "type": "http",
+   "label": "default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/workloads/pkg/config/config.go",
+     "line": 136,
+     "contains": "c.AuthorizationUrl = \"http://runai-backend-authorization:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "workloads",
+   "to": "cluster-service",
+   "type": "http",
+   "label": "CLUSTER_SERVICE_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/workloads-service/configmap.yaml",
+     "line": 39,
+     "contains": "CLUSTER_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.clusterService.name ($top.Values.clusterService.service.port | toString) | quote }}"
+    },
+    {
+     "file": "control-plane/workloads/pkg/config/config.go",
+     "line": 144,
+     "contains": "c.ClusterServiceUrl = \"http://runai-backend-cluster-service:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "workloads",
+   "to": "datavolumes-service",
+   "type": "http",
+   "label": "DATA_VOLUME_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/workloads-service/configmap.yaml",
+     "line": 35,
+     "contains": "DATA_VOLUME_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.datavolumes.name (toString $top.Values.datavolumes.service.port) }}"
+    },
+    {
+     "file": "control-plane/workloads/pkg/config/config.go",
+     "line": 142,
+     "contains": "c.DataVolumeUrl = \"http://runai-backend-datavolumes:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "workloads",
+   "to": "k8s-objects-tracker",
+   "type": "http",
+   "label": "K8S_OBJECTS_TRACKER_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/workloads-service/configmap.yaml",
+     "line": 40,
+     "contains": "K8S_OBJECTS_TRACKER_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.k8sObjectsTracker.name ($top.Values.k8sObjectsTracker.service.port | toString) | quote }}"
+    },
+    {
+     "file": "control-plane/workloads/pkg/config/config.go",
+     "line": 139,
+     "contains": "c.ObjectsTrackerUrl = \"http://runai-backend-k8s-objects-tracker:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "workloads",
+   "to": "nats",
+   "type": "nats",
+   "label": "CACHE_URL, PUBSUB_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/workloads-service/configmap.yaml",
+     "line": 56,
+     "contains": "CACHE_URL: {{ $top.Values.workloads.config.cacheUrl | default $top.Values.global.cache.url | quote }}"
+    },
+    {
+     "file": "control-plane/control-plane-chart/templates/workloads-service/configmap.yaml",
+     "line": 60,
+     "contains": "PUBSUB_URL: {{ $top.Values.global.pubsub.url | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "workloads",
+   "to": "notifications-service",
+   "type": "http",
+   "label": "default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/workloads/pkg/config/config.go",
+     "line": 53,
+     "contains": "c.NotifyUrl = \"http://runai-backend-notifications-service:5000\""
+    },
+    {
+     "file": "control-plane/workloads/pkg/config/config.go",
+     "line": 54,
+     "contains": "c.ConfigUrl = \"http://runai-backend-notifications-service:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "workloads",
+   "to": "org-unit-service",
+   "type": "http",
+   "label": "ORG_UNIT_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/workloads-service/configmap.yaml",
+     "line": 34,
+     "contains": "ORG_UNIT_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.orgUnitService.name (toString $top.Values.orgUnitService.service.port) }}"
+    },
+    {
+     "file": "control-plane/workloads/pkg/config/config.go",
+     "line": 141,
+     "contains": "c.OrgUnitUrl = \"http://runai-backend-org-unit-service:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "workloads",
+   "to": "policy-service",
+   "type": "http",
+   "label": "POLICY_SERVICE_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/workloads-service/configmap.yaml",
+     "line": 38,
+     "contains": "POLICY_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.policyService.name ($top.Values.policyService.service.port | toString) | quote }}"
+    },
+    {
+     "file": "control-plane/workloads/pkg/config/config.go",
+     "line": 138,
+     "contains": "c.PolicyServiceUrl = \"http://runai-backend-policy-service:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "workloads",
+   "to": "postgresql",
+   "type": "db",
+   "label": "DB_HOST",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/workloads-service/configmap.yaml",
+     "line": 17,
+     "contains": "DB_HOST: {{ $top.Values.workloads.config.dbHost | default $top.Values.global.postgresql.auth.host | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "workloads",
+   "to": "temp-backend-settings",
+   "type": "http",
+   "label": "TEMP_BACKEND_SETTINGS_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/workloads-service/configmap.yaml",
+     "line": 33,
+     "contains": "TEMP_BACKEND_SETTINGS_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.tempBackendSettings.name ($top.Values.tempBackendSettings.service.port | toString) | quote }}"
+    },
+    {
+     "file": "control-plane/workloads/pkg/config/config.go",
+     "line": 140,
+     "contains": "c.TempBackendSettingsUrl = \"http://runai-backend-temp-backend-settings:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "workloads",
+   "to": "tenants-manager",
+   "type": "http",
+   "label": "TENANTS_MANAGER_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/workloads-service/configmap.yaml",
+     "line": 36,
+     "contains": "TENANTS_MANAGER_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.tenantsManager.name ($top.Values.tenantsManager.service.port | toString ) }}"
+    },
+    {
+     "file": "control-plane/workloads/pkg/config/config.go",
+     "line": 143,
+     "contains": "c.TenantsManagerUrl = \"http://runai-backend-tenants-manager:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "workloads",
+   "to": "workloads-manager",
+   "type": "http",
+   "label": "default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/workloads/pkg/config/config.go",
+     "line": 147,
+     "contains": "c.WorkloadsManagerServiceUrl = \"http://runai-backend-workloads-manager:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "workloads-helper",
+   "to": "notifications-service",
+   "type": "http",
+   "label": "NOTIFY_NOTIFY_URL, NOTIFY_CONFIG_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/workloads-helper/configmap.yaml",
+     "line": 31,
+     "contains": "NOTIFY_NOTIFY_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.notificationsService.name (toString $top.Values.notificationsService.service.port) }}"
+    },
+    {
+     "file": "control-plane/control-plane-chart/templates/workloads-helper/configmap.yaml",
+     "line": 32,
+     "contains": "NOTIFY_CONFIG_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.notificationsService.name (toString $top.Values.notificationsService.config.app.api_port) }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "workloads-helper",
+   "to": "postgresql",
+   "type": "db",
+   "label": "DB_HOST",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/workloads-helper/configmap.yaml",
+     "line": 14,
+     "contains": "DB_HOST: {{ $top.Values.workloads.config.dbHost | default $top.Values.global.postgresql.auth.host | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "workloads-manager",
+   "to": "assets-service",
+   "type": "http",
+   "label": "ASSETS_SERVICE_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/workloads-manager/configmap.yaml",
+     "line": 24,
+     "contains": "ASSETS_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.assetsService.name ($top.Values.assetsService.service.port | toString) | quote }}"
+    },
+    {
+     "file": "control-plane/workloads-manager/pkg/config/config.go",
+     "line": 29,
+     "contains": "s.AssetsServiceUrl = \"http://runai-backend-assets-service:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "workloads-manager",
+   "to": "authorization",
+   "type": "http",
+   "label": "AUTHORIZATION_SERVICE_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/workloads-manager/configmap.yaml",
+     "line": 28,
+     "contains": "AUTHORIZATION_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.authorization.name ($top.Values.authorization.service.port | toString) | quote }}"
+    },
+    {
+     "file": "control-plane/workloads-manager/pkg/config/config.go",
+     "line": 30,
+     "contains": "s.AuthorizationUrl = \"http://runai-backend-authorization:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "workloads-manager",
+   "to": "cluster-service",
+   "type": "http",
+   "label": "CLUSTER_SERVICE_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/workloads-manager/configmap.yaml",
+     "line": 27,
+     "contains": "CLUSTER_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.clusterService.name ($top.Values.clusterService.service.port | toString) | quote }}"
+    },
+    {
+     "file": "control-plane/workloads-manager/pkg/config/config.go",
+     "line": 32,
+     "contains": "s.ClusterServiceUrl = \"http://runai-backend-cluster-service:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "workloads-manager",
+   "to": "nats",
+   "type": "nats",
+   "label": "PUBSUB_URL",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/workloads-manager/configmap.yaml",
+     "line": 39,
+     "contains": "PUBSUB_URL: {{ $top.Values.global.pubsub.url | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "workloads-manager",
+   "to": "org-unit-service",
+   "type": "http",
+   "label": "ORG_UNIT_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/workloads-manager/configmap.yaml",
+     "line": 26,
+     "contains": "ORG_UNIT_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.orgUnitService.name (toString $top.Values.orgUnitService.service.port) }}"
+    },
+    {
+     "file": "control-plane/workloads-manager/pkg/config/config.go",
+     "line": 31,
+     "contains": "s.OrgUnitUrl = \"http://runai-backend-org-unit-service:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "workloads-manager",
+   "to": "policy-service",
+   "type": "http",
+   "label": "POLICY_SERVICE_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/workloads-manager/configmap.yaml",
+     "line": 29,
+     "contains": "POLICY_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.policyService.name ($top.Values.policyService.service.port | toString) | quote }}"
+    },
+    {
+     "file": "control-plane/workloads-manager/pkg/config/config.go",
+     "line": 34,
+     "contains": "s.PolicyServiceUrl = \"http://runai-backend-policy-service:8080\""
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "workloads-manager",
+   "to": "postgresql",
+   "type": "db",
+   "label": "DB_HOST",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/workloads-manager/configmap.yaml",
+     "line": 19,
+     "contains": "DB_HOST: {{ $top.Values.workloadsManager.config.dbHost | default $top.Values.global.postgresql.auth.host | quote }}"
+    }
+   ],
+   "crossing": false
+  },
+  {
+   "from": "workloads-manager",
+   "to": "workloads",
+   "type": "http",
+   "label": "WORKLOADS_SERVICE_URL, default URL in code",
+   "origin": "extracted",
+   "evidence": [
+    {
+     "file": "control-plane/control-plane-chart/templates/workloads-manager/configmap.yaml",
+     "line": 25,
+     "contains": "WORKLOADS_SERVICE_URL: {{ printf \"http://%s-%s:%s\" $top.Values.fullnameOverride $top.Values.workloads.name ($top.Values.workloads.service.port | toString) | quote }}"
+    },
+    {
+     "file": "control-plane/workloads-manager/pkg/config/config.go",
+     "line": 33,
+     "contains": "s.WorkloadsUrl = \"http://runai-backend-workloads:8080\""
+    }
+   ],
+   "crossing": false
+  }
+ ],
+ "crds": [
+  {
+   "kind": "InferenceEndpoint",
+   "group": "inference.platform.run.ai",
+   "scope": "Namespaced",
+   "file": "runai-cluster/cluster/runai-chart/charts/crds/crds/inference.platform.run.ai_inferenceendpoints.yaml"
+  },
+  {
+   "kind": "AccessRule",
+   "group": "run.ai",
+   "scope": "Cluster",
+   "file": "runai-cluster/cluster/runai-chart/charts/crds/crds/run_ai_accessrule.yaml"
+  },
+  {
+   "kind": "Application",
+   "group": "run.ai",
+   "scope": "Namespaced",
+   "file": "runai-cluster/cluster/runai-chart/charts/crds/crds/run_ai_application.yaml"
+  },
+  {
+   "kind": "Cluster",
+   "group": "run.ai",
+   "scope": "Cluster",
+   "file": "runai-cluster/cluster/runai-chart/crds/run.ai_clusters.yaml"
+  },
+  {
+   "kind": "DataVolume",
+   "group": "run.ai",
+   "scope": "Cluster",
+   "file": "runai-cluster/cluster/runai-chart/charts/crds/crds/run.ai_datavolumes.yaml"
+  },
+  {
+   "kind": "ExternalWorkload",
+   "group": "run.ai",
+   "scope": "Namespaced",
+   "file": "runai-cluster/cluster/runai-chart/charts/crds/crds/run_ai_externalworkload.yaml"
+  },
+  {
+   "kind": "ManagedNodesConfig",
+   "group": "run.ai",
+   "scope": "Cluster",
+   "file": "runai-cluster/cluster/runai-chart/charts/crds/crds/run.ai_managednodesconfigs.yaml"
+  },
+  {
+   "kind": "NodePool",
+   "group": "run.ai",
+   "scope": "Cluster",
+   "file": "runai-cluster/cluster/runai-chart/charts/crds/crds/run_ai_nodepool.yaml"
+  },
+  {
+   "kind": "RemoteConfig",
+   "group": "run.ai",
+   "scope": "Cluster",
+   "file": "runai-cluster/cluster/runai-chart/charts/crds/crds/run.ai_remoteconfigs.yaml"
+  },
+  {
+   "kind": "RemoteConfigSync",
+   "group": "run.ai",
+   "scope": "Cluster",
+   "file": "runai-cluster/cluster/runai-chart/charts/crds/crds/run.ai_remoteconfigsyncs.yaml"
+  },
+  {
+   "kind": "RestartRequest",
+   "group": "run.ai",
+   "scope": "Namespaced",
+   "file": "runai-cluster/cluster/runai-chart/charts/crds/crds/run.ai_restartrequest.yaml"
+  },
+  {
+   "kind": "RunaiConfig",
+   "group": "run.ai",
+   "scope": "Namespaced",
+   "file": "runai-cluster/cluster/runai-chart/charts/crds/crds/run_ai_v1_runaiconfig.yaml"
+  },
+  {
+   "kind": "WorkloadRunner",
+   "group": "run.ai",
+   "scope": "Namespaced",
+   "file": "runai-cluster/cluster/runai-chart/charts/crds/crds/run.ai_workloadrunner.yaml"
+  }
+ ]
+}

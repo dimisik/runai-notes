@@ -1,0 +1,64 @@
+# Checks the pages on every push and pull request, and publishes site/ to
+# GitHub Pages from main.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Check links, anchors, navigation and counts
+        run: make check-site
+
+      # The inventory is built from a snapshot of run-ai and upstream main moves
+      # on, so a mismatch here means "rebuild the inventory", not "don't publish".
+      - name: Fetch run-ai (shallow, sparse)
+        id: runai
+        continue-on-error: true
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse \
+            https://github.com/dsx-ai-factory/run-ai.git "$RUNNER_TEMP/run-ai"
+          git -C "$RUNNER_TEMP/run-ai" sparse-checkout set control-plane runai-cluster/cluster docs
+
+      - name: Check the inventory against run-ai main
+        if: steps.runai.outcome == 'success'
+        continue-on-error: true
+        run: make check-inventory RUNAI="$RUNNER_TEMP/run-ai"
+
+      - name: Upload the site
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
