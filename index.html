@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Run:ai runs</title>
+<meta name="claude:search" content="An illustrated explainer of how the open-source NVIDIA Run:ai platform works on Kubernetes, drawn from its source code. A large architecture schematic shows the control plane and the cluster side, the services in each, and the four links the cluster opens to the control plane. Sequence drawings walk through a cluster joining, the life of a workload and projects becoming KAI scheduler queues, followed by tables of Helm charts and namespaces to explore in k9s.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a technical explainer for an engineer learning the system from its source
+   IDEA a systems schematic: two zones on one sheet, joined by the links the cluster opens
+   PICTURE full-width architecture drawing, then a sequence drawing beside each flow
+   COLOUR white ground, ink #10223a, sky band and control-plane zone, orange for the cross links
+   TYPE Outfit 600 for headings, Inter for text and labels
+   LAYOUT sky band with title and figures; full-width diagram; text beside drawing per flow; tables last; phones stack, diagrams scroll sideways */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e4edf6);--mut:light-dark(#53657a,#9db0c4);--sky:light-dark(#4fb3e8,#173f62);--or:light-dark(#e2620b,#ff8a33);--ortx:light-dark(#a84503,#ffa060);--card:light-dark(#ffffff,#10243b);--edge:light-dark(#9fb0c2,#3d5672);--zcp:light-dark(#e6f4fc,#0f2d48);--zcl:light-dark(#f0f2f5,#131f2e);--rule:light-dark(#d9e0e8,#24384f)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--sky);color:var(--ink)}
+h1,h2{font-family:Outfit,system-ui,sans-serif;font-weight:600;letter-spacing:-.02em;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(36px,5vw,52px)}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:14px}
+.lead{font-size:clamp(17px,1.6vw,19px);max-width:62ch;margin:14px 0 0}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:12px 28px;margin-top:28px}
+.figs b{display:block;font:600 clamp(32px,4vw,44px)/1 Outfit,system-ui,sans-serif}
+.figs span{font-size:15px}
+.toc{display:flex;gap:6px 22px;flex-wrap:wrap;padding:12px max(5vw,16px);border-bottom:1px solid var(--rule);background:var(--bg);z-index:2}
+.toc a{color:var(--ink);font-weight:500;text-decoration:none;white-space:nowrap}
+.toc a:hover,.toc a:focus-visible{text-decoration:underline}
+@media(min-width:900px){.toc{position:sticky;top:0}}
+.scroll{overflow-x:auto}
+figure{margin:0}
+figcaption{color:var(--mut);font-size:15px;margin-top:10px;max-width:80ch}
+.arch{display:block;width:100%;min-width:1080px;height:auto}
+.seq{display:block;width:100%;min-width:600px;height:auto}
+.two{display:grid;gap:28px 48px;align-items:start}
+@media(min-width:900px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}}
+.alt{background:var(--zcl)}
+ol{padding-left:1.3em;margin:0}
+ol li{margin-bottom:9px}
+p{max-width:70ch}
+code{font:14px/1.4 ui-monospace,"Cascadia Mono",Menlo,monospace;overflow-wrap:anywhere;background:color-mix(in srgb,var(--sky) 18%,transparent);padding:1px 4px;border-radius:4px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px 10px 0;border-bottom:1px solid var(--rule)}
+th{font-weight:600;border-bottom:2px solid var(--ink)}
+td:first-child{font-weight:600;white-space:nowrap}
+.src{list-style:none;padding:0;margin:0;display:grid;gap:10px 40px}
+@media(min-width:900px){.src{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.src li span{display:block;color:var(--mut);font-size:15px}
+.hint{color:var(--mut);font-size:14px;margin:0 0 8px}
+@media(min-width:1100px){.hint{display:none}}
+footer{color:var(--mut);font-size:14px}
+@media(max-width:600px){table{font-size:14px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:block;border:0;padding:2px 0;white-space:normal}.stack td::before{content:attr(data-l);display:block;color:var(--mut);font-size:13px;font-weight:500}}
+.zcp{fill:var(--zcp)}
+.zcl{fill:var(--zcl)}
+.bx{fill:var(--card);stroke:var(--edge);stroke-width:1}
+.dash{stroke-dasharray:4 3}
+.chip{fill:var(--zcp);stroke:var(--edge)}
+.gpu{fill:var(--ink)}
+.zt{font:600 15px Outfit,system-ui,sans-serif;fill:var(--ink)}
+.zs{font:12px Inter,system-ui,sans-serif;fill:var(--mut)}
+.bt{font:600 13px Inter,system-ui,sans-serif;fill:var(--ink)}
+.bs{font:12px Inter,system-ui,sans-serif;fill:var(--mut)}
+.ct{font:500 11px Inter,system-ui,sans-serif;fill:var(--ink)}
+.lbl{font:500 12px Inter,system-ui,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.lbl.z{stroke:var(--zcl)}
+.lbl.o{fill:var(--ortx)}
+.ln{fill:none;stroke:var(--ink);stroke-width:1.4}
+.ln.g{stroke:var(--mut);stroke-dasharray:5 4}
+.trk{fill:none;stroke:var(--or);stroke-width:2.6;stroke-dasharray:10 6;animation:flow 1.4s linear infinite}
+.dot{fill:var(--or)}
+.mk{fill:var(--ink)}
+.mko{fill:var(--or)}
+.mkg{fill:var(--mut)}
+.life{stroke:var(--edge);stroke-width:1.2;stroke-dasharray:3 5}
+@keyframes flow{to{stroke-dashoffset:-16}}
+@media(prefers-reduced-motion:reduce){.trk{animation:none}}
+</style>
+</head>
+<body>
+
+<header class="band top">
+<div class="wrap">
+<h1>How Run:ai runs</h1>
+<p class="lead">Two Helm releases. The control plane holds the intent: who may use which GPUs, how much, and what should run. The cluster side pulls that intent in, runs it through the KAI scheduler, and pushes live state back. The four links between them are all opened from the cluster side.</p>
+<div class="figs">
+<div><b>2</b><span>Helm releases: runai-backend and runai-cluster</span></div>
+<div><b>~25</b><span>control-plane services behind one URL</span></div>
+<div><b>~35</b><span>components the cluster operator runs</span></div>
+<div><b>4</b><span>links to the control plane, each opened by the cluster</span></div>
+</div>
+</div>
+</header>
+
+<nav class="toc scroll" aria-label="Sections">
+<a href="#map">The map</a><a href="#join">A cluster joins</a><a href="#workload">A workload runs</a><a href="#queues">Projects and queues</a><a href="#charts">Helm charts</a><a href="#k9s">In k9s</a><a href="#source">Source</a>
+</nav>
+
+<section id="map" class="band">
+<div class="wrap">
+<p class="hint">The drawing is wide: scroll it sideways.</p>
+<figure>
+<div class="scroll">
+<svg class="arch" viewBox="0 0 1240 860" role="img" aria-label="Architecture: users reach the control plane through ingress-nginx and Traefik; the control plane's services store state in PostgreSQL, NATS and Thanos; in the cluster, the operator runs the agent, cluster-sync and other components; the agent pulls desired state, cluster-sync pushes live state, a helm hook trades a bootstrap token for config, and Prometheus remote-writes metrics, all over HTTPS opened by the cluster; workloads become WorkloadRunner resources, then pods that the KAI scheduler binds to GPU nodes.">
+<defs>
+<marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk"/></marker>
+<marker id="ao1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mko"/></marker>
+<marker id="ag1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mkg"/></marker>
+</defs>
+
+<path class="ln g" d="M16 168H6V40H876V94" marker-end="url(#ag1)"/>
+<text class="lbl" x="440" y="32" text-anchor="middle">runai CLI → cluster URL /cluster-api: logs, exec, port-forward</text>
+
+<rect class="zcp" x="200" y="60" width="440" height="786" rx="14"/>
+<rect class="zcl" x="760" y="60" width="464" height="786" rx="14"/>
+
+<text class="zt" x="16" y="80">People &amp; tools</text>
+<rect class="bx" x="16" y="92" width="160" height="40" rx="8"/><text class="bt" x="30" y="117">Web UI</text>
+<rect class="bx" x="16" y="148" width="160" height="40" rx="8"/><text class="bt" x="30" y="173">runai CLI</text>
+<rect class="bx" x="16" y="204" width="160" height="40" rx="8"/><text class="bt" x="30" y="229">REST API · MCP</text>
+<path class="ln" d="M176 112H192M176 168H192M176 224H192M192 112V224"/>
+<path class="ln" d="M192 112H214" marker-end="url(#a1)"/>
+
+<text class="zt" x="16" y="300">How to read it</text>
+<path class="trk" d="M16 324H58" marker-end="url(#ao1)"/>
+<text class="bs" x="16" y="346">link the cluster opens,</text>
+<text class="bs" x="16" y="362">HTTPS to the CP URL</text>
+<path class="ln g" d="M16 396H58" marker-end="url(#ag1)"/>
+<text class="bs" x="16" y="418">client goes straight</text>
+<text class="bs" x="16" y="434">to the cluster</text>
+<path class="ln" d="M16 468H58" marker-end="url(#a1)"/>
+<text class="bs" x="16" y="490">call or watch inside</text>
+<text class="bs" x="16" y="506">one side; arrow = caller</text>
+<rect class="bx dash" x="16" y="560" width="160" height="92" rx="8"/>
+<text class="bt" x="30" y="584">Admin / installer</text>
+<text class="bs" x="30" y="606">registers the cluster,</text>
+<text class="bs" x="30" y="624">installs both charts</text>
+
+<text class="zt" x="216" y="84">Control plane</text>
+<text class="zs" x="330" y="84">release runai-backend · ns runai-backend</text>
+<rect class="bx" x="216" y="96" width="408" height="32" rx="8"/>
+<text class="bt" x="420" y="117" text-anchor="middle">ingress-nginx · https://runai.local</text>
+<path class="ln" d="M420 128V142" marker-end="url(#a1)"/>
+<rect class="bx" x="216" y="144" width="408" height="42" rx="8"/>
+<text class="bt" x="232" y="170">Traefik + gateway-hub</text>
+<text class="bs" x="608" y="170" text-anchor="end">routes by path · checks the JWT</text>
+<path class="ln" d="M420 186V196M314 196H526"/>
+<path class="ln" d="M314 196V206" marker-end="url(#a1)"/>
+<path class="ln" d="M526 196V206" marker-end="url(#a1)"/>
+
+<rect class="bx" x="216" y="208" width="196" height="110" rx="8"/>
+<text class="bt" x="228" y="234">Identity &amp; access</text>
+<text class="bs" x="228" y="256">Keycloak · identity-manager</text>
+<text class="bs" x="228" y="274">authorization (RBAC)</text>
+<text class="bs" x="228" y="292">tenants-manager</text>
+<rect class="bx" x="428" y="208" width="196" height="110" rx="8"/>
+<text class="bt" x="440" y="234">Clusters &amp; inventory</text>
+<text class="bs" x="440" y="256">cluster-service</text>
+<text class="bs" x="440" y="274">clusters · nodes · pools</text>
+<text class="bs" x="440" y="292">k8s-objects-tracker</text>
+
+<rect class="bx" x="216" y="334" width="196" height="110" rx="8"/>
+<text class="bt" x="228" y="360">Organisation</text>
+<text class="bs" x="228" y="382">org-unit-service</text>
+<text class="bs" x="228" y="400">departments · projects</text>
+<text class="bs" x="228" y="418">policy-service</text>
+<rect class="bx" x="428" y="334" width="196" height="110" rx="8"/>
+<text class="bt" x="440" y="360">Workloads</text>
+<text class="bs" x="440" y="382">workloads-manager</text>
+<text class="bs" x="440" y="400">builds the k8s manifest</text>
+<text class="bs" x="440" y="418">workloads (the record)</text>
+
+<rect class="bx" x="216" y="460" width="196" height="110" rx="8"/>
+<text class="bt" x="228" y="486">Assets &amp; data</text>
+<text class="bs" x="228" y="508">assets-service</text>
+<text class="bs" x="228" y="526">datavolumes-service</text>
+<text class="bs" x="228" y="544">catalog-service</text>
+<rect class="bx" x="428" y="460" width="196" height="110" rx="8"/>
+<text class="bt" x="440" y="486">UI &amp; reporting</text>
+<text class="bs" x="440" y="508">frontend · bff-service</text>
+<text class="bs" x="440" y="526">metrics-service</text>
+<text class="bs" x="440" y="544">audit · notifications</text>
+
+<path class="ln" d="M314 570V584H526V570"/>
+<path class="ln" d="M420 584V598" marker-end="url(#a1)"/>
+<rect class="bx" x="216" y="600" width="128" height="70" rx="8"/>
+<text class="bt" x="228" y="628">PostgreSQL</text>
+<text class="bs" x="228" y="648">schema per service</text>
+<rect class="bx" x="356" y="600" width="128" height="70" rx="8"/>
+<text class="bt" x="368" y="628">NATS</text>
+<text class="bs" x="368" y="648">service events</text>
+<rect class="bx" x="496" y="600" width="128" height="70" rx="8"/>
+<text class="bt" x="508" y="628">Thanos receive</text>
+<text class="bs" x="508" y="648">cluster metrics</text>
+
+<rect class="bx dash" x="216" y="700" width="408" height="130" rx="8"/>
+<text class="bt" x="232" y="728">What this chart installs</text>
+<text class="bs" x="232" y="752">control-plane-chart: ~25 Go services + React UI</text>
+<text class="bs" x="232" y="772">subcharts: postgresql · keycloakx · nats · thanos</text>
+<text class="bs" x="232" y="792">one ingress, Traefik routes every API by path</text>
+<text class="bs" x="232" y="812">hook Jobs generate passwords, run DB migrations</text>
+
+<path class="trk" d="M776 191H700"/>
+<path class="trk" d="M776 261H700"/>
+<path class="trk" d="M776 331H700"/>
+<path class="trk" d="M776 805H700"/>
+<path class="trk" d="M700 805V112H628" marker-end="url(#ao1)"/>
+<circle class="dot" cx="700" cy="191" r="4.5"/>
+<circle class="dot" cx="700" cy="261" r="4.5"/>
+<circle class="dot" cx="700" cy="331" r="4.5"/>
+<circle class="dot" cx="700" cy="805" r="4.5"/>
+<text class="lbl o" x="664" y="104" text-anchor="middle">HTTPS</text>
+<text class="lbl o" transform="translate(724 600) rotate(-90)" text-anchor="middle">every link starts in the cluster · same URL as users</text>
+
+<text class="zt" x="776" y="84">Cluster</text>
+<text class="zs" x="900" y="84">release runai-cluster · ns runai</text>
+
+<rect class="bx" x="776" y="96" width="200" height="50" rx="8"/>
+<text class="bt" x="788" y="117">cluster-api</text>
+<text class="bs" x="788" y="135">logs · exec · port-forward</text>
+<rect class="bx" x="776" y="166" width="200" height="50" rx="8"/>
+<text class="bt" x="788" y="187">helm-hooks-handler</text>
+<text class="bs" x="788" y="205">Job: token → config Secret</text>
+<rect class="bx" x="776" y="236" width="200" height="50" rx="8"/>
+<text class="bt" x="788" y="257">cluster-sync</text>
+<text class="bs" x="788" y="275">watches, pushes live state</text>
+<rect class="bx" x="776" y="306" width="200" height="50" rx="8"/>
+<text class="bt" x="788" y="327">agent</text>
+<text class="bs" x="788" y="345">pulls desired state in</text>
+
+<rect class="bx" x="1008" y="96" width="200" height="260" rx="8"/>
+<text class="bt" x="1022" y="122">runai-operator</text>
+<text class="bs" x="1022" y="144">reconciles RunaiConfig</text>
+<text class="bs" x="1022" y="164">and runs the pieces here:</text>
+<text class="bs" x="1022" y="194">agent · cluster-sync</text>
+<text class="bs" x="1022" y="214">cluster-api</text>
+<text class="bs" x="1022" y="234">anyworkload-controller</text>
+<text class="bs" x="1022" y="254">admission-controller</text>
+<text class="bs" x="1022" y="274">status-updater · exporters</text>
+<text class="bs" x="1022" y="294">KAI operator · Prometheus</text>
+<text class="bt" x="1022" y="330">about 35 components</text>
+
+<path class="ln" d="M876 356V384" marker-end="url(#a1)"/>
+<text class="lbl z" x="886" y="375">creates</text>
+<rect class="bx" x="776" y="386" width="200" height="50" rx="8"/>
+<text class="bt" x="788" y="407">WorkloadRunner</text>
+<text class="bs" x="788" y="425">CR in project namespace</text>
+<path class="ln" d="M976 411H1006" marker-end="url(#a1)"/>
+<rect class="bx" x="1008" y="386" width="200" height="50" rx="8"/>
+<text class="bt" x="1020" y="407">anyworkload-controller</text>
+<text class="bs" x="1020" y="425">plugins expand it</text>
+
+<path class="ln" d="M1108 436V464" marker-end="url(#a1)"/>
+<text class="lbl z" x="1118" y="455">creates</text>
+<rect class="bx" x="776" y="466" width="432" height="40" rx="8"/>
+<text class="bt" x="792" y="491">Pods · Jobs · Services</text>
+<text class="bs" x="1192" y="491" text-anchor="end">in the project namespace</text>
+
+<path class="ln" d="M992 506V534" marker-end="url(#a1)"/>
+<text class="lbl z" x="1002" y="525">pending pods</text>
+<rect class="bx" x="776" y="536" width="432" height="100" rx="8"/>
+<text class="bt" x="792" y="560">KAI scheduler</text>
+<rect class="chip" x="792" y="572" width="96" height="30" rx="6"/><text class="ct" x="840" y="591" text-anchor="middle">podgrouper</text>
+<rect class="chip" x="896" y="572" width="96" height="30" rx="6"/><text class="ct" x="944" y="591" text-anchor="middle">queuecontroller</text>
+<rect class="chip" x="1000" y="572" width="96" height="30" rx="6"/><text class="ct" x="1048" y="591" text-anchor="middle">scheduler</text>
+<rect class="chip" x="1104" y="572" width="96" height="30" rx="6"/><text class="ct" x="1152" y="591" text-anchor="middle">binder</text>
+<text class="bs" x="792" y="624">a Queue per project × node pool · quotas · fair share</text>
+
+<path class="ln" d="M992 636V662" marker-end="url(#a1)"/>
+<text class="lbl z" x="1002" y="654">binds pod → node</text>
+<g>
+<rect class="bx" x="776" y="666" width="102" height="62" rx="8"/><text class="bt" x="786" y="688">worker</text>
+<rect class="gpu" x="786" y="700" width="16" height="12" rx="2"/><rect class="gpu" x="806" y="700" width="16" height="12" rx="2"/><rect class="gpu" x="826" y="700" width="16" height="12" rx="2"/><rect class="gpu" x="846" y="700" width="16" height="12" rx="2"/>
+<rect class="bx" x="886" y="666" width="102" height="62" rx="8"/><text class="bt" x="896" y="688">worker</text>
+<rect class="gpu" x="896" y="700" width="16" height="12" rx="2"/><rect class="gpu" x="916" y="700" width="16" height="12" rx="2"/><rect class="gpu" x="936" y="700" width="16" height="12" rx="2"/><rect class="gpu" x="956" y="700" width="16" height="12" rx="2"/>
+<rect class="bx" x="996" y="666" width="102" height="62" rx="8"/><text class="bt" x="1006" y="688">worker</text>
+<rect class="gpu" x="1006" y="700" width="16" height="12" rx="2"/><rect class="gpu" x="1026" y="700" width="16" height="12" rx="2"/><rect class="gpu" x="1046" y="700" width="16" height="12" rx="2"/><rect class="gpu" x="1066" y="700" width="16" height="12" rx="2"/>
+<rect class="bx" x="1106" y="666" width="102" height="62" rx="8"/><text class="bt" x="1116" y="688">worker</text>
+<rect class="gpu" x="1116" y="700" width="16" height="12" rx="2"/><rect class="gpu" x="1136" y="700" width="16" height="12" rx="2"/><rect class="gpu" x="1156" y="700" width="16" height="12" rx="2"/><rect class="gpu" x="1176" y="700" width="16" height="12" rx="2"/>
+</g>
+<text class="bs" x="776" y="750">GPU nodes · locally, Kind workers with fake GPUs</text>
+
+<rect class="bx" x="776" y="780" width="200" height="50" rx="8"/>
+<text class="bt" x="788" y="801">Prometheus</text>
+<text class="bs" x="788" y="819">remote-writes metrics</text>
+<path class="ln" d="M976 805H1006" marker-end="url(#a1)"/>
+<rect class="bx" x="1008" y="780" width="200" height="50" rx="8"/>
+<text class="bt" x="1020" y="801">exporters</text>
+<text class="bs" x="1020" y="819">workload- &amp; metrics-exporter</text>
+</svg>
+</div>
+<figcaption>In local dev both halves share one Kind cluster, yet the cluster side still reaches the control plane through its public URL (runai.local, through ingress-nginx and Traefik), exactly as a remote cluster would. The control-plane groups are drawn as the logical destinations; every call enters through the same ingress.</figcaption>
+</figure>
+</div>
+</section>
+
+<section id="join" class="band alt">
+<div class="wrap two">
+<div>
+<h2>A cluster joins by trading a one-time token for its own credentials</h2>
+<ol>
+<li>An admin signs in through Keycloak and gets an API token. <code>local-dev.sh</code> does this for you.</li>
+<li><code>POST /v1/k8s/clusters</code> with a name: cluster-service creates the record and returns the cluster's UUID.</li>
+<li><code>GET /api/v1/clusters/{uuid}/cluster-install-info</code> mints a one-time bootstrap token.</li>
+<li><code>helm install runai-cluster</code> with <code>controlPlane.url</code>, <code>controlPlane.bootstrapToken</code>, <code>cluster.uid</code> and <code>cluster.url</code>.</li>
+<li>The chart's pre-install Job, helm-hooks-handler, checks the control-plane version, then uses the token to download the cluster's config: client IDs and secrets for the agent and workloads clients, the metrics remote-write URL and credentials, the JWKS URL for checking user tokens, and registry credentials. It saves this as a Secret in <code>runai</code>.</li>
+<li>The chart also creates the runai-operator Deployment and a RunaiConfig resource. The operator deploys the components.</li>
+<li>The agent and cluster-sync exchange their client ID and secret for a token through identity-manager, then start pulling and pushing.</li>
+</ol>
+</div>
+<figure>
+<div class="scroll">
+<svg class="seq" viewBox="0 0 760 430" role="img" aria-label="Sequence: the installer signs in, registers the cluster and gets a bootstrap token from the control plane, then installs the cluster chart; the cluster's hook trades the token for config, the operator deploys components, and the agent and cluster-sync log in and sync.">
+<defs>
+<marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk"/></marker>
+<marker id="ao2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mko"/></marker>
+</defs>
+<path class="life" d="M120 46V420M380 46V420M640 46V420"/>
+<rect class="bx" x="20" y="12" width="200" height="34" rx="8"/><text class="bt" x="120" y="34" text-anchor="middle">Admin / installer</text>
+<rect class="bx" x="280" y="12" width="200" height="34" rx="8"/><text class="bt" x="380" y="34" text-anchor="middle">Control plane</text>
+<rect class="bx" x="540" y="12" width="200" height="34" rx="8"/><text class="bt" x="640" y="34" text-anchor="middle">Cluster</text>
+<path class="ln" d="M124 90H376" marker-end="url(#a2)"/><text class="lbl" x="250" y="82" text-anchor="middle">1. sign in, get a token</text>
+<path class="ln" d="M124 140H376" marker-end="url(#a2)"/><text class="lbl" x="250" y="132" text-anchor="middle">2. POST /v1/k8s/clusters → uuid</text>
+<path class="ln" d="M124 190H376" marker-end="url(#a2)"/><text class="lbl" x="250" y="182" text-anchor="middle">3. install-info → bootstrap token</text>
+<path class="ln" d="M124 240H636" marker-end="url(#a2)"/><text class="lbl" x="380" y="232" text-anchor="middle">4. helm install runai-cluster with token, uuid, URLs</text>
+<path class="trk" d="M636 290H384" marker-end="url(#ao2)"/><text class="lbl o" x="510" y="282" text-anchor="middle">5. hook trades token for config</text>
+<rect class="bx dash" x="525" y="318" width="230" height="36" rx="8"/><text class="bs" x="640" y="341" text-anchor="middle">6. operator deploys components</text>
+<path class="trk" d="M636 390H384" marker-end="url(#ao2)"/><text class="lbl o" x="510" y="382" text-anchor="middle">7. agent, cluster-sync: log in, sync</text>
+</svg>
+</div>
+<figcaption>Arrows point from the caller. After step 5 the bootstrap token is no longer used: the cluster runs on the client credentials it downloaded.</figcaption>
+</figure>
+</div>
+</section>
+
+<section id="workload" class="band">
+<div class="wrap two">
+<div>
+<h2>A workload is a manifest the agent pulls and KAI places</h2>
+<ol>
+<li>You submit through the UI, CLI or API. The request enters through ingress-nginx and Traefik, where gateway-hub checks your token.</li>
+<li>workloads-manager validates and enriches the spec, applies the effective policy from policy-service, and translates it into the concrete Kubernetes manifest. The workloads service keeps the record.</li>
+<li>On each sync interval the agent asks workloads-manager for updates newer than the last counter it saw (<code>GetWorkloadV2Updates</code> for its cluster ID).</li>
+<li>The agent wraps each manifest in a <code>WorkloadRunner</code> (<code>run.ai/v1alpha1</code>) in the project's namespace, labelled with the workload ID.</li>
+<li>anyworkload-controller, built on the dromos library, runs its plugins (networking, storage, personal credentials, MNNVL) and creates the child resources.</li>
+<li>KAI groups the pods into a PodGroup, picks nodes within the project's queue (quota, fair share, GPU fractions) and binds them.</li>
+<li>Pods start on GPU nodes, simulated in local dev.</li>
+<li>status-updater and cluster-sync report the phase and pods back. Exporters feed Prometheus, which remote-writes to Thanos.</li>
+<li>The UI shows status, and metrics-service reads GPU use from Thanos.</li>
+</ol>
+</div>
+<figure>
+<div class="scroll">
+<svg class="seq" viewBox="0 0 820 510" role="img" aria-label="Sequence: you submit a workload; the control plane checks policy and builds the manifest; the agent polls for updates and creates a WorkloadRunner; controllers expand it into pods; KAI places and binds them on a GPU node; status is pushed back and the UI reads it.">
+<defs>
+<marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk"/></marker>
+<marker id="ao3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mko"/></marker>
+</defs>
+<path class="life" d="M85 46V500M255 46V500M425 46V500M595 46V500M745 46V500"/>
+<rect class="bx" x="10" y="12" width="150" height="34" rx="8"/><text class="bt" x="85" y="34" text-anchor="middle">You: UI or CLI</text>
+<rect class="bx" x="180" y="12" width="150" height="34" rx="8"/><text class="bt" x="255" y="34" text-anchor="middle">Control plane</text>
+<rect class="bx" x="350" y="12" width="150" height="34" rx="8"/><text class="bt" x="425" y="34" text-anchor="middle">agent · cluster-sync</text>
+<rect class="bx" x="520" y="12" width="150" height="34" rx="8"/><text class="bt" x="595" y="34" text-anchor="middle">controllers + KAI</text>
+<rect class="bx" x="680" y="12" width="130" height="34" rx="8"/><text class="bt" x="745" y="34" text-anchor="middle">GPU node</text>
+<path class="ln" d="M89 90H251" marker-end="url(#a3)"/><text class="lbl" x="170" y="82" text-anchor="middle">1. submit</text>
+<rect class="bx dash" x="175" y="108" width="160" height="50" rx="8"/><text class="bs" x="255" y="129" text-anchor="middle">2. checks policy,</text><text class="bs" x="255" y="147" text-anchor="middle">builds the manifest</text>
+<path class="trk" d="M421 195H259" marker-end="url(#ao3)"/><text class="lbl o" x="340" y="187" text-anchor="middle">3. poll: updates after N</text>
+<path class="ln" d="M429 240H591" marker-end="url(#a3)"/><text class="lbl" x="510" y="232" text-anchor="middle">4. creates WorkloadRunner</text>
+<rect class="bx dash" x="515" y="260" width="160" height="50" rx="8"/><text class="bs" x="595" y="281" text-anchor="middle">5. plugins expand it</text><text class="bs" x="595" y="299" text-anchor="middle">into pods</text>
+<path class="ln" d="M599 335H741" marker-end="url(#a3)"/><text class="lbl" x="670" y="327" text-anchor="middle">6. KAI places, binds</text>
+<rect class="bx dash" x="687" y="356" width="116" height="36" rx="8"/><text class="bs" x="745" y="379" text-anchor="middle">7. pods run</text>
+<path class="trk" d="M421 425H259" marker-end="url(#ao3)"/><text class="lbl o" x="340" y="417" text-anchor="middle">8. status pushed back</text>
+<path class="ln" d="M89 470H251" marker-end="url(#a3)"/><text class="lbl" x="170" y="462" text-anchor="middle">9. reads status, metrics</text>
+</svg>
+</div>
+<figcaption>Nothing is pushed into the cluster: the agent asks for what changed since its last counter, so a cluster behind a firewall only needs outbound HTTPS.</figcaption>
+</figure>
+</div>
+</section>
+
+<section id="queues" class="band alt">
+<div class="wrap two">
+<div>
+<h2>Projects become KAI queues, one per node pool</h2>
+<p>org-unit-service holds departments and projects, each with a GPU quota per node pool. The agent pulls them. Its projects handler creates a Project resource, which names the project's namespace. Its KAI org-units handler builds one KAI Queue per project and node pool, carrying that pool's quota. The scheduler then enforces those quotas and applies fair share across queues.</p>
+</div>
+<figure>
+<div class="scroll">
+<svg class="seq" viewBox="0 0 760 176" role="img" aria-label="org-unit-service holds departments, projects and quotas; the agent pulls them and creates a Project resource and a KAI Queue per project and node pool.">
+<defs>
+<marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk"/></marker>
+<marker id="ao4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mko"/></marker>
+</defs>
+<rect class="bx" x="10" y="50" width="190" height="78" rx="8"/>
+<text class="bt" x="22" y="74">org-unit-service</text>
+<text class="bs" x="22" y="96">departments → projects</text>
+<text class="bs" x="22" y="114">GPU quota per node pool</text>
+<path class="trk" d="M270 89H204" marker-end="url(#ao4)"/>
+<text class="lbl o" x="236" y="80" text-anchor="middle">pulls</text>
+<rect class="bx" x="270" y="50" width="160" height="78" rx="8"/>
+<text class="bt" x="282" y="74">agent</text>
+<text class="bs" x="282" y="96">projects handler</text>
+<text class="bs" x="282" y="114">KAI org-units handler</text>
+<path class="ln" d="M430 89H465V47H496" marker-end="url(#a4)"/>
+<path class="ln" d="M465 89V129H496" marker-end="url(#a4)"/>
+<rect class="bx" x="500" y="16" width="250" height="62" rx="8"/>
+<text class="bt" x="514" y="42">Project resource</text>
+<text class="bs" x="514" y="62">names its namespace</text>
+<rect class="bx" x="500" y="98" width="250" height="62" rx="8"/>
+<text class="bt" x="514" y="124">KAI Queue</text>
+<text class="bs" x="514" y="144">one per project × node pool</text>
+</svg>
+</div>
+<figcaption>Queue names come from the org unit and the node pool, so a project spread over two pools gets two queues.</figcaption>
+</figure>
+</div>
+</section>
+
+<section id="charts" class="band">
+<div class="wrap">
+<h2>Two charts, plus three helpers in local dev</h2>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Release</th><th>Chart</th><th>Namespace</th><th>What it brings</th></tr></thead>
+<tbody>
+<tr><td data-l="Release">runai-backend</td><td data-l="Chart"><code>control-plane/control-plane-chart</code></td><td data-l="Namespace">runai-backend</td><td data-l="What it brings">About 25 service Deployments, Traefik with gateway-hub, the Ingress. Subcharts: postgresql, keycloakx, nats, thanos and the bitnami common library. runai-telemetry and unleash-edge are off in local dev.</td></tr>
+<tr><td data-l="Release">runai-cluster</td><td data-l="Chart"><code>runai-cluster/cluster/runai-chart</code></td><td data-l="Namespace">runai</td><td data-l="What it brings">The runai-operator Deployment, the RunaiConfig resource, hook Jobs (helm-hooks-handler, crd-upgrader, karta-migrate) and CRDs. Subcharts: kai-resource-management (~0.18, which bundles kai-scheduler) and karta (0.2.6), both from public OCI registries.</td></tr>
+<tr><td data-l="Release">local-dev extras</td><td data-l="Chart">installed by <code>local-dev.sh</code></td><td data-l="Namespace">ingress-nginx, monitoring, gpu-operator</td><td data-l="What it brings">ingress-nginx (controller-v1.12.3), kube-prometheus-stack trimmed to Prometheus and kube-state-metrics, and fake-gpu-operator simulating Tesla A10 GPUs.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section id="k9s" class="band alt">
+<div class="wrap">
+<h2>Where everything lives in k9s</h2>
+<p>Type <code>:ns</code> to switch namespace, <code>:crd</code> to list the Run:ai and KAI resource types, <code>:events</code> to watch scheduling decisions, and press <code>l</code> on a pod for its logs.</p>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Namespace</th><th>What you'll find</th></tr></thead>
+<tbody>
+<tr><td data-l="Namespace">runai-backend</td><td data-l="What you'll find">The control plane: PostgreSQL, Keycloak, NATS (3 replicas), Thanos receive, Traefik, the ~25 services, and hook Jobs.</td></tr>
+<tr><td data-l="Namespace">runai</td><td data-l="What you'll find">runai-operator and what it runs: agent, cluster-sync, cluster-api, anyworkload-controller, status-updater, admission-controller, exporters. KAI pods: kai-operator, kai-admission, kai-binder, kai-podgrouper, kai-queuecontroller, kai-node-scale-adjuster. Plus karta-operator.</td></tr>
+<tr><td data-l="Namespace">project namespaces</td><td data-l="What you'll find">WorkloadRunner resources and your workloads' pods.</td></tr>
+<tr><td data-l="Namespace">runai-scale-adjust, runai-reservation</td><td data-l="What you'll find">Helper namespaces the cluster chart and its hooks create for KAI.</td></tr>
+<tr><td data-l="Namespace">gpu-operator</td><td data-l="What you'll find">fake-gpu-operator, which makes the Kind workers advertise GPUs.</td></tr>
+<tr><td data-l="Namespace">monitoring</td><td data-l="What you'll find">Prometheus from kube-prometheus-stack.</td></tr>
+<tr><td data-l="Namespace">ingress-nginx</td><td data-l="What you'll find">The one ingress controller that users and the cluster side both go through.</td></tr>
+<tr><td data-l="Namespace">kube-system</td><td data-l="What you'll find">CoreDNS, patched so pods resolve runai.local to the ingress.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section id="source" class="band">
+<div class="wrap">
+<h2>Where to read the code</h2>
+<ul class="src">
+<li><code>local-dev.sh</code><span>provision_cluster_credentials and deploy_runai_cluster: the join, as a script</span></li>
+<li><code>runai-cluster/cluster/helm-hooks-handler/internal/hooks/pre-hooks/pre_install.go</code><span>the hook that trades the token for the config Secret</span></li>
+<li><code>runai-cluster/cluster/go-operator/controllers/run/managed_operands.go</code><span>every component the operator runs</span></li>
+<li><code>runai-cluster/cluster/agent/pkg/handlers/workloads_v2_handler.go</code><span>the pull loop and WorkloadRunner wrapping</span></li>
+<li><code>runai-cluster/cluster/cluster-sync/pkg/controllers</code><span>one reconciler per kind of object pushed up</span></li>
+<li><code>runai-cluster/cluster/dromos</code>, <code>anyworkload-controller</code><span>how a WorkloadRunner becomes pods</span></li>
+<li><code>control-plane/workloads-manager</code>, <code>control-plane/cluster-service</code><span>the control-plane ends of those links</span></li>
+<li><code>control-plane/gateway-hub</code><span>token and tenant checks at the edge</span></li>
+</ul>
+</div>
+</section>
+
+<footer class="band">
+<div class="wrap">Unofficial personal notes, not affiliated with or endorsed by NVIDIA. Drawn from the open-source <a href="https://github.com/dsx-ai-factory/run-ai" style="color:inherit">run-ai</a> repository: local-dev.sh, the two charts, go-operator, agent, cluster-sync, helm-hooks-handler and the service READMEs. Counts are approximate.</div>
+</footer>
+</body>
+</html>
