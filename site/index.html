@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How Run:ai runs</title>
-<meta name="claude:search" content="An illustrated explainer of how the open-source NVIDIA Run:ai platform works on Kubernetes, drawn from its source code. A large architecture schematic shows the control plane and the cluster side, the services in each, and the four links the cluster opens to the control plane. Sequence drawings walk through a cluster joining, the life of a workload and projects becoming KAI scheduler queues, followed by tables of Helm charts and namespaces to explore in k9s, links to deep dives on Prometheus, the GPU Operator and Knative, and an inventory of every component and the links between them.">
+<meta name="claude:search" content="An illustrated explainer of how the open-source NVIDIA Run:ai platform works on Kubernetes, drawn from its source code. Under the menu, cards lead to deep dives on Prometheus, the GPU Operator and Knative and to an inventory of every component. A large architecture schematic shows the control plane and the cluster side, the services in each, and the four links the cluster opens to the control plane. Sequence drawings walk through a cluster joining, the life of a workload and projects becoming KAI scheduler queues, followed by tables of Helm charts and namespaces to explore in k9s.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -12,9 +12,9 @@
 /* VOICE work: a technical explainer for an engineer learning the system from its source
    IDEA a systems schematic: two zones on one sheet, joined by the links the cluster opens
    PICTURE full-width architecture drawing, then a sequence drawing beside each flow
-   COLOUR white ground, ink #10223a, sky band and control-plane zone, orange for the cross links
+   COLOUR white ground, ink #10223a, sky band and control-plane zone, orange for the cross links; navy band for the deep dives
    TYPE Outfit 600 for headings, Inter for text and labels
-   LAYOUT sky band with title and figures; full-width diagram; text beside drawing per flow; tables last; phones stack, diagrams scroll sideways */
+   LAYOUT sky band with title and figures; menu; navy band of deep-dive cards; full-width diagram; text beside drawing per flow; tables last; phones stack, diagrams scroll sideways */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e4edf6);--mut:light-dark(#53657a,#9db0c4);--sky:light-dark(#4fb3e8,#173f62);--or:light-dark(#e2620b,#ff8a33);--ortx:light-dark(#a84503,#ffa060);--card:light-dark(#ffffff,#10243b);--edge:light-dark(#9fb0c2,#3d5672);--zcp:light-dark(#e6f4fc,#0f2d48);--zcl:light-dark(#f0f2f5,#131f2e);--rule:light-dark(#d9e0e8,#24384f)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
@@ -54,7 +54,22 @@ td:first-child{font-weight:600;white-space:nowrap}
 .src{list-style:none;padding:0;margin:0;display:grid;gap:10px 40px}
 @media(min-width:900px){.src{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .src li span{display:block;color:var(--mut);font-size:15px}
-.deep a{color:var(--ink);font-weight:600;font-size:18px}
+.dives{--dv:light-dark(#10223a,#14304e);--dvcard:light-dark(#1a3352,#1b3c60);--dvtx:light-dark(#ffffff,#eef4fa);--dvmut:light-dark(#bccbdb,#b3c5d8);--dvsky:light-dark(#7fcaf2,#8fd2f5);--dvedge:light-dark(#36506f,#3c5f85);background:var(--dv);color:var(--dvtx);padding-block:clamp(26px,3.2vw,40px)}
+.dives-head{display:grid;gap:6px 40px;align-items:baseline;margin-bottom:20px}
+@media(min-width:900px){.dives-head{grid-template-columns:auto minmax(0,1fr)}}
+.dives h2{margin:0}
+.dives-head p{margin:0;color:var(--dvmut);max-width:76ch}
+.cards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(15.5em,1fr));gap:14px}
+.cards a{display:flex;flex-direction:column;gap:8px;height:100%;padding:18px 18px 16px;background:var(--dvcard);border:1px solid var(--dvedge);border-radius:12px;color:var(--dvtx);text-decoration:none;transition:border-color .15s,transform .15s}
+.cards a:hover{border-color:var(--dvsky);transform:translateY(-2px)}
+.cards a:focus-visible{outline:3px solid var(--dvsky);outline-offset:2px}
+.cards b{font:600 21px/1.15 Outfit,system-ui,sans-serif;letter-spacing:-.01em}
+.say{flex:1;color:var(--dvmut);font-size:15px;line-height:1.5}
+.go{color:var(--dvsky);font-weight:600;font-size:15px}
+.go::after{content:" →"}
+.tag{align-self:flex-start;padding:2px 9px;border:1px solid var(--dvsky);border-radius:999px;color:var(--dvsky);font:600 12px Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.tag.req{background:var(--dvsky);color:var(--dv)}
+@media(prefers-reduced-motion:reduce){.cards a{transition:none}.cards a:hover{transform:none}}
 .hint{color:var(--mut);font-size:14px;margin:0 0 8px}
 @media(min-width:1100px){.hint{display:none}}
 footer{color:var(--mut);font-size:14px}
@@ -101,8 +116,23 @@ footer{color:var(--mut);font-size:14px}
 </header>
 
 <nav class="toc scroll" aria-label="Sections">
-<a href="#map">The map</a><a href="#join">A cluster joins</a><a href="#workload">A workload runs</a><a href="#queues">Projects and queues</a><a href="#charts">Helm charts</a><a href="#k9s">In k9s</a><a href="#deep">Deep dives</a><a href="#source">Source</a>
+<a href="#deep">Deep dives</a><a href="#map">The map</a><a href="#join">A cluster joins</a><a href="#workload">A workload runs</a><a href="#queues">Projects and queues</a><a href="#charts">Helm charts</a><a href="#k9s">In k9s</a><a href="#source">Source</a>
 </nav>
+
+<section id="deep" class="band dives" aria-labelledby="deep-h">
+<div class="wrap">
+<div class="dives-head">
+<h2 id="deep-h">Deep dives</h2>
+<p>One question each, answered from the code: what Run:ai uses the dependency for, how it checks that it's there, and what breaks without it. Then every component and what it talks to.</p>
+</div>
+<ul class="cards">
+<li><a href="prometheus.html"><span class="tag req">Required</span><b>Prometheus</b><span class="say">Without its CRDs the operator is expected not to start. Without a working instance there are no metrics and the cluster shows MissingPrerequisites.</span><span class="go">Read the deep dive</span></a></li>
+<li><a href="gpu-operator.html"><span class="tag req">Required</span><b>GPU Operator</b><span class="say">Run:ai reads only what it leaves on the cluster: GPU capacity, node labels and DCGM metrics. None of its CRDs.</span><span class="go">Read the deep dive</span></a></li>
+<li><a href="knative.html"><span class="tag">Optional</span><b>Knative</b><span class="say">Only standard inference needs it. Without it, inference submissions get HTTP 400 and everything else carries on.</span><span class="go">Read the deep dive</span></a></li>
+<li><a href="components.html"><span class="tag">Inventory</span><b>Components and connections</b><span class="say">Every component on both sides and what it talks to. Pick one to see its neighbours, with the file behind each link.</span><span class="go">Open the inventory</span></a></li>
+</ul>
+</div>
+</section>
 
 <section id="map" class="band">
 <div class="wrap">
@@ -459,19 +489,6 @@ footer{color:var(--mut);font-size:14px}
 </tbody>
 </table>
 </div>
-</div>
-</section>
-
-<section id="deep" class="band">
-<div class="wrap">
-<h2>Deep dives</h2>
-<p>Three things the cluster side leans on, each traced through the code: what Run:ai uses it for, how it checks that it's there, and what breaks without it. Then an inventory of every component and what it talks to.</p>
-<ul class="src deep">
-<li><a href="prometheus.html">Prometheus</a><span>Required. Without its CRDs the operator is expected not to start; without a working instance there are no metrics and the cluster shows MissingPrerequisites.</span></li>
-<li><a href="gpu-operator.html">GPU Operator</a><span>Required, but Run:ai reads only what it leaves on the cluster: GPU capacity, node labels and DCGM metrics. None of its CRDs.</span></li>
-<li><a href="knative.html">Knative</a><span>Optional. Only standard inference needs it; without it, inference submissions get HTTP 400 and everything else carries on.</span></li>
-<li><a href="components.html">Components and connections</a><span>Every component on both sides, the links between them and the custom resources. Pick one to see its neighbours; each link cites the file that shows it.</span></li>
-</ul>
 </div>
 </section>
 
