@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prometheus in Run:ai</title>
+<meta name="claude:search" content="A deep dive, drawn from the open-source NVIDIA Run:ai code, into how the platform uses Prometheus: the Prometheus Operator you install, the Prometheus instance the Run:ai operator creates, what feeds it and what reads from it. A diagram and tables answer whether Run:ai runs without Prometheus and exactly what breaks.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="notes.css">
+</head>
+<body>
+
+<header class="band top">
+<div class="wrap">
+<h1>Prometheus in Run:ai</h1>
+<p class="lead">A hard prerequisite, at two levels. The cluster operator watches Prometheus Operator resource types from the moment it starts, so without them it is expected not to start at all. With them, it creates its own Prometheus in <code>runai</code>, and every feature that measures, reports or reacts to usage reads from that instance.</p>
+<div class="verdict">
+<div><b>Required</b><span>for every install, per the docs; built in on OpenShift</span></div>
+<div><b>Checked twice</b><span>a Deployment lookup on every reconcile, then the Run:ai Prometheus version</span></div>
+<div><b>If missing</b><span>no CRDs: nothing deploys. No working instance: MissingPrerequisites, no metrics</span></div>
+</div>
+</div>
+</header>
+
+<nav class="toc scroll" aria-label="Pages">
+<a href="./">Overview</a><a href="prometheus.html" aria-current="page">Prometheus</a><a href="gpu-operator.html">GPU Operator</a><a href="knative.html">Knative</a>
+</nav>
+
+<section class="band">
+<div class="wrap">
+<p class="hint">The drawing is wide: scroll it sideways.</p>
+<figure>
+<div class="scroll">
+<svg class="dia" viewBox="0 0 1000 480" role="img" aria-label="The Run:ai Prometheus in the runai namespace scrapes Run:ai exporters, kube-state-metrics and the DCGM exporter, and receives Knative request metrics over OTLP. It remote-writes to the control plane's Thanos. runtime-rules, the KAI scheduler and the operator's dependency check query it. The Prometheus Operator you install runs it.">
+<defs>
+<marker id="p1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk"/></marker>
+<marker id="p2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mko"/></marker>
+</defs>
+<text class="zt" x="20" y="30">Sources</text>
+<text class="zt" x="330" y="30">In the cluster</text>
+<text class="zt" x="750" y="30">Readers</text>
+
+<rect class="bx" x="20" y="48" width="230" height="56" rx="8"/><text class="bt" x="32" y="70">Run:ai exporters</text><text class="bs" x="32" y="90">workload- &amp; metrics-exporter</text>
+<rect class="bx" x="20" y="124" width="230" height="56" rx="8"/><text class="bt" x="32" y="146">kube-state-metrics</text><text class="bs" x="32" y="166">node capacity, pod state</text>
+<rect class="bx" x="20" y="200" width="230" height="56" rx="8"/><text class="bt" x="32" y="222">DCGM exporter</text><text class="bs" x="32" y="242">GPU utilization and memory</text>
+<rect class="bx" x="20" y="276" width="230" height="56" rx="8"/><text class="bt" x="32" y="298">Knative 1.19 or newer</text><text class="bs" x="32" y="318">request metrics over OTLP</text>
+
+<path class="ln" d="M330 76H252" marker-end="url(#p1)"/><text class="lbl" x="291" y="69" text-anchor="middle">scrapes</text>
+<path class="ln" d="M330 152H252" marker-end="url(#p1)"/><text class="lbl" x="291" y="145" text-anchor="middle">scrapes</text>
+<path class="ln" d="M330 228H252" marker-end="url(#p1)"/><text class="lbl" x="291" y="221" text-anchor="middle">scrapes</text>
+<path class="ln" d="M250 304H328" marker-end="url(#p1)"/><text class="lbl" x="291" y="297" text-anchor="middle">pushes</text>
+
+<rect class="bx hot" x="330" y="48" width="340" height="284" rx="10"/>
+<text class="zt" x="350" y="78">Run:ai Prometheus</text>
+<text class="bs" x="350" y="100">a Prometheus CR in runai, made by the operator</text>
+<path class="ln g" d="M350 116H650"/>
+<text class="bs" x="350" y="142">432 recording rules, all runai_*</text>
+<text class="bs" x="350" y="166">PrometheusRule runai-accounting for KAI</text>
+<text class="bs" x="350" y="190">ServiceMonitor for the DCGM exporter</text>
+<text class="bs" x="350" y="214">OTLP receiver, only when Knative is present</text>
+<text class="bs" x="350" y="238">scrapes runai, monitoring, project namespaces</text>
+<text class="bs" x="350" y="262">remote-write auth from the cluster config</text>
+<text class="bs" x="350" y="300">also: ConfigMap, service account, CA Secret,</text>
+<text class="bs" x="350" y="318">Service, all owned by the operator</text>
+
+<path class="trk" d="M670 90H748" marker-end="url(#p2)"/><text class="lbl o" x="710" y="82" text-anchor="middle">remote-write</text>
+<path class="ln" d="M750 176H672" marker-end="url(#p1)"/><text class="lbl" x="710" y="169" text-anchor="middle">queries</text>
+<path class="ln" d="M750 248H672" marker-end="url(#p1)"/><text class="lbl" x="710" y="241" text-anchor="middle">queries</text>
+<path class="ln" d="M750 320H672" marker-end="url(#p1)"/><text class="lbl" x="710" y="313" text-anchor="middle">version</text>
+
+<rect class="bx" x="750" y="48" width="230" height="84" rx="8"/><text class="bt" x="762" y="70">Control plane</text><text class="bs" x="762" y="90">Thanos receive, then</text><text class="bs" x="762" y="106">metrics-service: charts,</text><text class="bs" x="762" y="122">metrics API, usage reports</text>
+<rect class="bx" x="750" y="148" width="230" height="56" rx="8"/><text class="bt" x="762" y="170">runtime-rules</text><text class="bs" x="762" y="190">idle-GPU timeouts</text>
+<rect class="bx" x="750" y="220" width="230" height="56" rx="8"/><text class="bt" x="762" y="242">KAI scheduler</text><text class="bs" x="762" y="262">accounting rule, usage history</text>
+<rect class="bx" x="750" y="292" width="230" height="56" rx="8"/><text class="bt" x="762" y="314">Dependency check</text><text class="bs" x="762" y="334">build info → "prometheus"</text>
+
+<path class="trk" d="M865 348V386" marker-end="url(#p2)"/><text class="lbl o" x="875" y="372">via cluster-sync</text>
+<rect class="bx" x="750" y="388" width="230" height="76" rx="8"/><text class="bt" x="762" y="410">Cluster state</text><text class="bs" x="762" y="430">MissingPrerequisites</text><text class="bs" x="762" y="448">when the check fails</text>
+
+<path class="ln" d="M500 388V336" marker-end="url(#p1)"/><text class="lbl" x="510" y="368">runs it</text>
+<rect class="bx dash" x="330" y="388" width="340" height="76" rx="8"/><text class="bt" x="346" y="410">Prometheus Operator + CRDs</text><text class="bs" x="346" y="430">you install it: kube-prometheus-stack</text><text class="bs" x="346" y="448">OpenShift: its built-in monitoring</text>
+
+<rect class="bx dash" x="20" y="388" width="230" height="76" rx="8"/><text class="bt" x="32" y="410">Not tied to it</text><text class="bs" x="32" y="430">submission, sync,</text><text class="bs" x="32" y="448">quota-based scheduling</text>
+</svg>
+</div>
+<figcaption>Arrows point from the caller: Prometheus scrapes its sources, Knative pushes to it, and readers query it. Orange marks links the cluster opens toward the control plane.</figcaption>
+</figure>
+</div>
+</section>
+
+<section class="band alt">
+<div class="wrap two">
+<div>
+<h2>Two layers: one you install, one Run:ai creates</h2>
+<p>The Prometheus Operator and its CRDs (<code>monitoring.coreos.com</code>) are yours to install. The docs use kube-prometheus-stack; <code>local-dev.sh</code> installs it as <code>prometheus-operator</code> in <code>monitoring</code>, trimmed to Prometheus and kube-state-metrics. On OpenShift, the built-in monitoring stands in.</p>
+<p>The Run:ai operator then creates its own Prometheus in <code>runai</code>: a Prometheus custom resource with its ConfigMap, service account, remote-write auth Secret, CA Secret, PrometheusRules and Service. That instance is the one Run:ai features use: the Knative example in the docs sends request metrics to <code>prometheus-operated.runai</code>.</p>
+<h3>How Run:ai decides it's there</h3>
+<ul>
+<li>The operator finds the Prometheus Operator by looking for a Deployment or DaemonSet named like <code>prometheus…operator</code> or <code>rancher-monitoring…operator</code>, and adds that namespace to the scrape list. On OpenShift it uses <code>openshift-monitoring</code> without looking. It repeats the lookup on every reconcile: a miss is logged and sets the RunaiConfig condition <code>DependenciesFulfilled</code> to False, and reconciliation carries on.</li>
+<li>It reads the Run:ai Prometheus build info to get its version. Success makes the required dependency <code>prometheus</code> available; version 2.27 or newer also marks OAuth2 support for remote-write.</li>
+<li>The result goes into the <code>runai-public</code> ConfigMap. cluster-sync reports it, and the control plane shows the cluster as MissingPrerequisites if it is unavailable. The UI still counts such a cluster as reachable, and no backend service refuses work because of that state.</li>
+</ul>
+</div>
+<div>
+<h2>What breaks without it</h2>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Missing</th><th>Effect</th></tr></thead>
+<tbody>
+<tr><td data-l="Missing">The CRDs</td><td data-l="Effect">The operator's controller watches Prometheus, PrometheusRule, ServiceMonitor and PodMonitor from start-up. A watch on a type that doesn't exist can't sync, so the operator is expected to fail to start, and no cluster component gets deployed.</td></tr>
+<tr><td data-l="Missing">The Prometheus Operator</td><td data-l="Effect">With the CRDs present, <code>DependenciesFulfilled</code> turns False and the operator's Prometheus component errors: no operator Deployment to find, or a Prometheus that never rolls out. Errors are collected per component, so the agent, cluster-sync and KAI still deploy.</td></tr>
+<tr><td data-l="Missing">A working Run:ai Prometheus</td><td data-l="Effect">The required dependency <code>prometheus</code> is unavailable: the cluster shows MissingPrerequisites.</td></tr>
+</tbody>
+</table>
+</div>
+<h3>What stops, and what keeps going</h3>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Feature</th><th>Without Prometheus</th></tr></thead>
+<tbody>
+<tr><td data-l="Feature">GPU and workload charts, metrics API</td><td data-l="Without Prometheus"><span class="no">Stops.</span> Nothing is remote-written to Thanos.</td></tr>
+<tr><td data-l="Feature">Scheduled usage reports</td><td data-l="Without Prometheus"><span class="no">Stops.</span> metrics-service builds them from Thanos.</td></tr>
+<tr><td data-l="Feature">Idle-GPU timeouts</td><td data-l="Without Prometheus"><span class="no">Stops.</span> runtime-rules queries <code>runai_gpu_idle_seconds_per_workload</code>.</td></tr>
+<tr><td data-l="Feature">KAI accounting and usage history</td><td data-l="Without Prometheus"><span class="no">Stops.</span> The <code>runai-accounting</code> rule and the optional historical-usage Prometheus.</td></tr>
+<tr><td data-l="Feature">Inference request metrics</td><td data-l="Without Prometheus"><span class="no">Stops.</span> Knative's OTLP target is the Run:ai Prometheus.</td></tr>
+<tr><td data-l="Feature">Submission, sync, quota-based scheduling</td><td data-l="Without Prometheus"><span class="yes">Keeps going</span>, as long as the operator itself started: none of it queries Prometheus in the code traced here.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap two">
+<div>
+<h2>Try it in local dev</h2>
+<p><code>local-dev.sh</code> has a flag that leaves the Prometheus Operator out, which is the first failure level above. Watch the operator, then add the prerequisite and watch it recover.</p>
+</div>
+<div>
+<pre><code># A cluster with no Prometheus Operator and no CRDs
+./local-dev.sh --teardown
+./local-dev.sh --skip-prometheus
+
+# The operator: look for errors about kind Prometheus
+kubectl -n runai get pods
+kubectl -n runai logs deploy/runai-operator --tail=50
+
+# Add the prerequisite the way local-dev.sh does
+helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+helm install prometheus-operator prometheus-community/kube-prometheus-stack \
+  -n monitoring --create-namespace --set grafana.enabled=false
+
+# The operator's own verdict, then what it reports to the control plane
+kubectl -n runai get runaiconfig -o yaml | grep -B2 -A4 DependenciesFulfilled
+kubectl -n runai get configmap runai-public -o yaml</code></pre>
+</div>
+</div>
+</section>
+
+<section class="band alt">
+<div class="wrap">
+<h2>Where to read the code</h2>
+<ul class="src">
+<li><code>runai-cluster/cluster/go-operator/internal/run/operands/prometheus</code><span>the Run:ai Prometheus and everything it creates</span></li>
+<li><code>go-operator/internal/run/operands/runai-public/resources/configmaps/runai_public.go</code><span>required dependency checks for prometheus and gpu-stack</span></li>
+<li><code>go-operator/controllers/run/runaiconfig_controller.go</code><span>ownedResources: the Prometheus kinds the operator watches</span></li>
+<li><code>go-operator/controllers/run/utils.go</code><span>checkDependencies: the reconcile-time check</span></li>
+<li><code>runai-cluster/cluster/sdk/apis/run/v1/prometheus/definitions/rulegroups.go</code><span>the 432 recording rules</span></li>
+<li><code>runai-cluster/cluster/runtime-rules/pkg/prometheus/querier.go</code><span>the idle-GPU query</span></li>
+<li><code>go-operator/internal/run/operands/kai-operator/resources</code><span>KAI's accounting rule and usage-history config</span></li>
+<li><code>control-plane/cluster-service/pkg/services/cluster-state-calculator</code><span>how MissingPrerequisites is chosen</span></li>
+<li><code>docs/installation-and-configuration/installation/install-using-helm/prerequisites-and-features.md</code><span>the official prerequisite list</span></li>
+</ul>
+</div>
+</section>
+
+<footer class="band">
+<div class="wrap">Unofficial personal notes, not affiliated with or endorsed by NVIDIA. Drawn from the open-source <a href="https://github.com/dsx-ai-factory/run-ai">run-ai</a> repository. "Expected" marks behaviour inferred from the code rather than observed on a running cluster.</div>
+</footer>
+</body>
+</html>

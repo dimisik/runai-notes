@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Knative in Run:ai</title>
+<meta name="claude:search" content="A deep dive, drawn from the open-source NVIDIA Run:ai code, into how the platform uses Knative Serving for standard inference: where Knative sits, how an inference workload becomes a Knative Service scheduled by KAI, how requests flow through Kourier, the activator and queue-proxy, how Run:ai checks Knative, and what happens without it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="notes.css">
+</head>
+<body>
+
+<header class="band top">
+<div class="wrap">
+<h1>Knative in Run:ai</h1>
+<p class="lead">Optional, and used for one thing: standard (single-node) inference. You install Knative Serving; Run:ai doesn't. When it's there, Run:ai turns each inference workload into a Knative Service that KAI schedules, and Knative handles routing, autoscaling and scale to zero. When it isn't, inference submissions are refused and everything else carries on.</p>
+<div class="verdict">
+<div><b>Optional</b><span>only standard inference needs it; distributed inference uses LeaderWorkerSet</span></div>
+<div><b>Checked in knative-serving</b><span>its controller Deployment plus two feature flags</span></div>
+<div><b>If missing</b><span>inference submissions get HTTP 400; the cluster state doesn't change</span></div>
+</div>
+</div>
+</header>
+
+<nav class="toc scroll" aria-label="Pages">
+<a href="./">Overview</a><a href="prometheus.html">Prometheus</a><a href="gpu-operator.html">GPU Operator</a><a href="knative.html" aria-current="page">Knative</a>
+</nav>
+
+<section class="band">
+<div class="wrap">
+<p class="hint">The drawing is wide: scroll it sideways.</p>
+<figure>
+<div class="scroll">
+<svg class="dia" viewBox="0 0 1000 660" role="img" aria-label="Creating: the workloads service refuses inference if the cluster reports Knative unavailable; otherwise its composer builds a Knative Service and submits it to workloads-manager. The agent pulls it and wraps it in a WorkloadRunner, anyworkload-controller applies it, the Knative controller makes a Revision and Deployment, and KAI places the pods. The Run:ai operator checks Knative and reports through cluster-sync. Serving: a client calls Kourier or a Gateway API gateway, which routes through the activator when cold or straight to the pods when warm. queue-proxy feeds the autoscaler and sends request metrics over OTLP to the Run:ai Prometheus.">
+<defs>
+<marker id="k1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk"/></marker>
+<marker id="k2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mko"/></marker>
+<marker id="k3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mkg"/></marker>
+</defs>
+<text class="zt" x="10" y="30">Control plane</text>
+<text class="zt" x="290" y="30">Cluster</text>
+
+<rect class="zcp" x="10" y="44" width="240" height="356" rx="12"/>
+<rect class="zcl" x="290" y="44" width="700" height="602" rx="12"/>
+
+<text class="zs" x="306" y="68">Creating it</text>
+
+<rect class="bx" x="24" y="80" width="212" height="80" rx="8"/><text class="bt" x="36" y="102">workloads-manager</text><text class="bs" x="36" y="124">holds the manifest until</text><text class="bs" x="36" y="142">the cluster pulls it</text>
+<rect class="bx" x="24" y="200" width="212" height="80" rx="8"/><text class="bt" x="36" y="222">workloads service</text><text class="bs" x="36" y="244">400 if knative is unavailable;</text><text class="bs" x="36" y="262">else composes a Knative Service</text>
+<path class="ln" d="M130 198V162" marker-end="url(#k1)"/><text class="lbl zp" x="140" y="184">submits</text>
+
+<rect class="bx" x="306" y="80" width="180" height="80" rx="8"/><text class="bt" x="318" y="102">agent</text><text class="bs" x="318" y="124">pulls it, wraps it in</text><text class="bs" x="318" y="142">a WorkloadRunner</text>
+<path class="trk" d="M306 120H238" marker-end="url(#k2)"/><text class="lbl o" x="272" y="112" text-anchor="middle">pulls</text>
+<rect class="bx" x="540" y="80" width="200" height="80" rx="8"/><text class="bt" x="552" y="102">anyworkload-controller</text><text class="bs" x="552" y="124">applies the Knative Service</text><text class="bs" x="552" y="142">in the project namespace</text>
+<path class="ln" d="M486 120H538" marker-end="url(#k1)"/>
+<rect class="bx" x="790" y="80" width="190" height="80" rx="8"/><text class="bt" x="802" y="102">Knative Service</text><text class="bs" x="802" y="124">scheduler: runai-scheduler</text><text class="bs" x="802" y="142">autoscaling annotations</text>
+<path class="ln" d="M740 120H788" marker-end="url(#k1)"/>
+
+<path class="ln" d="M885 160V198" marker-end="url(#k1)"/><text class="lbl z" x="895" y="184">watched by</text>
+<rect class="bx dash" x="790" y="200" width="190" height="80" rx="8"/><text class="bt" x="802" y="222">Knative controller</text><text class="bs" x="802" y="244">in knative-serving;</text><text class="bs" x="802" y="262">makes a Revision</text>
+<rect class="bx" x="560" y="200" width="180" height="80" rx="8"/><text class="bt" x="572" y="222">Deployment</text><text class="bs" x="572" y="244">one per Revision; pods</text><text class="bs" x="572" y="262">run model + queue-proxy</text>
+<path class="ln" d="M790 240H742" marker-end="url(#k1)"/>
+<rect class="bx" x="306" y="200" width="200" height="80" rx="8"/><text class="bt" x="318" y="222">KAI scheduler</text><text class="bs" x="318" y="244">places the pods by</text><text class="bs" x="318" y="262">project queue and quota</text>
+<path class="ln" d="M560 240H508" marker-end="url(#k1)"/><text class="lbl z" x="534" y="233" text-anchor="middle">pods</text>
+
+<rect class="bx" x="306" y="316" width="260" height="70" rx="8"/><text class="bt" x="318" y="338">Run:ai operator</text><text class="bs" x="318" y="358">checks the controller and flags,</text><text class="bs" x="318" y="376">writes knative to runai-public</text>
+<path class="ln g" d="M566 351H885V282" marker-end="url(#k3)"/><text class="lbl z" x="726" y="344" text-anchor="middle">checks</text>
+<path class="trk" d="M306 351H130V284" marker-end="url(#k2)"/><text class="lbl o zp" x="140" y="314">knative status,</text><text class="lbl o zp" x="140" y="330">via cluster-sync</text>
+
+<path class="ln g" d="M290 406H990"/>
+<text class="zs" x="306" y="428">Serving a request</text>
+
+<rect class="bx" x="24" y="456" width="180" height="60" rx="8"/><text class="bt" x="36" y="478">Client</text><text class="bs" x="36" y="498">calls the endpoint URL</text>
+<path class="ln" d="M204 486H304" marker-end="url(#k1)"/><text class="lbl" x="250" y="479" text-anchor="middle">request</text>
+<rect class="bx dash" x="306" y="456" width="180" height="60" rx="8"/><text class="bt" x="318" y="478">Kourier gateway</text><text class="bs" x="318" y="498">or Gateway API routes</text>
+<rect class="bx dash" x="540" y="456" width="160" height="60" rx="8"/><text class="bt" x="552" y="478">activator</text><text class="bs" x="552" y="498">holds requests at zero</text>
+<path class="ln" d="M486 486H538" marker-end="url(#k1)"/><text class="lbl z" x="512" y="479" text-anchor="middle">cold</text>
+<rect class="bx" x="750" y="456" width="230" height="60" rx="8"/><text class="bt" x="762" y="478">Inference pod</text><text class="bs" x="762" y="498">queue-proxy → model server</text>
+<path class="ln" d="M700 486H748" marker-end="url(#k1)"/>
+<path class="ln g" d="M396 456V442H865V454" marker-end="url(#k3)"/><text class="lbl z" x="630" y="446" text-anchor="middle">warm: straight to the pods</text>
+
+<rect class="bx dash" x="540" y="552" width="200" height="70" rx="8"/><text class="bt" x="552" y="574">autoscaler</text><text class="bs" x="552" y="594">scales the pods on load;</text><text class="bs" x="552" y="612">HPA class for latency</text>
+<path class="ln" d="M760 518V587H742" marker-end="url(#k1)"/><text class="lbl z" x="768" y="548">load</text>
+<rect class="bx" x="790" y="552" width="190" height="70" rx="8"/><text class="bt" x="802" y="574">Run:ai Prometheus</text><text class="bs" x="802" y="594">OTLP receiver; writes</text><text class="bs" x="802" y="612">on to the control plane</text>
+<path class="ln" d="M885 518V550" marker-end="url(#k3)"/><text class="lbl z" x="895" y="538">OTLP</text>
+</svg>
+</div>
+<figcaption>Dashed boxes are Knative's own components, which you install. Arrows follow the work: the spec moving down to pods, and requests moving to the model. Orange marks links the cluster opens toward the control plane.</figcaption>
+</figure>
+</div>
+</section>
+
+<section class="band alt">
+<div class="wrap two">
+<div>
+<h2>Where it sits</h2>
+<ul>
+<li><b>Knative Serving</b> is yours to install, usually through the Knative Operator and a <code>KnativeServing</code> resource. It runs in <code>knative-serving</code>: controller, webhook, activator, autoscaler, and autoscaler-hpa if you add the HPA extension. On OpenShift it comes from OpenShift Serverless.</li>
+<li><b>A networking layer</b> carries requests in: Kourier in the docs' examples, or Gateway API routes.</li>
+<li><b>Run:ai installs nothing in <code>knative-serving</code>.</b> Its pieces stay in <code>runai</code> and the project namespaces: the operator checks Knative and adds ServiceMonitors for its controller, autoscaler, activator and webhook; the agent and anyworkload-controller create Knative Services; KAI places their pods.</li>
+<li><b>Request metrics</b> go over OTLP to the Run:ai Prometheus, whose receiver opens by default once Knative is detected (the docs say Knative 1.19 or newer can send them). They reach the API and UI through the usual remote-write.</li>
+</ul>
+</div>
+<div>
+<h2>How Run:ai checks for it</h2>
+<ul>
+<li>The operator looks in <code>knative-serving</code> for a Deployment or DaemonSet whose name contains <code>controller</code>. Found, the optional dependency <code>knative</code> is available, if the flags below agree.</li>
+<li>In <code>config-features</code>, <code>kubernetes.podspec-schedulername</code> and <code>kubernetes.podspec-affinity</code> must be <code>enabled</code>. Knative rejects pod specs that use those fields otherwise, and every Run:ai Knative Service names <code>runai-scheduler</code>. Nine other flags are reported one by one.</li>
+<li>Also reported: <code>enable-scale-to-zero</code> in <code>config-autoscaler</code>, anything named like <code>autoscaler…hpa</code> or <code>kourier…gateway</code> in any namespace, and the external domain in <code>config-domain</code>.</li>
+<li>cluster-sync sends it to the control plane. Before composing an inference workload, the workloads service reads it; if a check fails on cached data, it asks the cluster again once before refusing.</li>
+</ul>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap two">
+<div>
+<h2>What Run:ai writes into the Knative Service</h2>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Inference setting</th><th>Knative Service field</th></tr></thead>
+<tbody>
+<tr><td data-l="Inference setting">Scheduler</td><td data-l="Knative Service field"><code>schedulerName: runai-scheduler</code> in the pod spec</td></tr>
+<tr><td data-l="Inference setting">Min and max replicas</td><td data-l="Knative Service field"><code>autoscaling.knative.dev/min-scale</code>, <code>max-scale</code></td></tr>
+<tr><td data-l="Inference setting">Concurrency</td><td data-l="Knative Service field"><code>metric: concurrency</code>, on Knative's default autoscaler (KPA)</td></tr>
+<tr><td data-l="Inference setting">Throughput</td><td data-l="Knative Service field"><code>metric: rps</code>, on KPA</td></tr>
+<tr><td data-l="Inference setting">Latency</td><td data-l="Knative Service field"><code>metric: knative_revision_request_latency</code> with <code>class: hpa.autoscaling.knative.dev</code>, so it needs autoscaler-hpa</td></tr>
+<tr><td data-l="Inference setting">Target</td><td data-l="Knative Service field"><code>autoscaling.knative.dev/target</code></td></tr>
+<tr><td data-l="Inference setting">Scale-to-zero delay</td><td data-l="Knative Service field"><code>scale-to-zero-pod-retention-period</code></td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<div>
+<h2>What breaks without it</h2>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Missing</th><th>Effect</th></tr></thead>
+<tbody>
+<tr><td data-l="Missing">Knative Serving</td><td data-l="Effect"><span class="no">Inference is refused:</span> "Inference can't be created because Knative is not installed on the selected cluster." Being optional, it doesn't change the cluster's state.</td></tr>
+<tr><td data-l="Missing">schedulername or affinity flag</td><td data-l="Effect"><span class="no">The same refusal:</span> Run:ai counts Knative as unavailable.</td></tr>
+<tr><td data-l="Missing"><code>enable-scale-to-zero</code></td><td data-l="Effect"><span class="no">Only inference asking for scale to zero</span> is refused.</td></tr>
+<tr><td data-l="Missing"><code>kubernetes.podspec-nodeselector</code></td><td data-l="Effect"><span class="no">Only inference asking for a node type</span> is refused.</td></tr>
+<tr><td data-l="Missing">autoscaler-hpa</td><td data-l="Effect"><span class="no">Latency-based autoscaling</span> has nothing to act on it.</td></tr>
+<tr><td data-l="Missing">The OTLP observability block</td><td data-l="Effect"><span class="no">No request metrics</span> in the API and UI; inference still serves.</td></tr>
+<tr><td data-l="Missing">Anything else</td><td data-l="Effect"><span class="yes">Keeps going:</span> training, workspaces and distributed workloads don't touch Knative.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band alt">
+<div class="wrap two">
+<div>
+<h2>Try it in local dev</h2>
+<p><code>local-dev.sh</code> doesn't install Knative, so inference is refused out of the box. Add it the way the docs' cluster-local example does, trimmed to the flags Run:ai checks, and watch <code>knative</code> in <code>runai-public</code> flip to available.</p>
+<p>Replace <code>{VERSION}</code> with a knative-operator release in the supported Serving range of the support matrix.</p>
+</div>
+<div>
+<pre><code>helm repo add knative-operator https://knative.github.io/operator
+helm install knative-operator knative-operator/knative-operator \
+  --version {VERSION} -n knative-operator --create-namespace
+kubectl create ns knative-serving
+
+kubectl apply -f - &lt;&lt;'EOF'
+apiVersion: operator.knative.dev/v1beta1
+kind: KnativeServing
+metadata:
+  name: knative-serving
+  namespace: knative-serving
+spec:
+  config:
+    config-autoscaler:
+      enable-scale-to-zero: "true"
+    config-features:
+      kubernetes.podspec-schedulername: enabled
+      kubernetes.podspec-affinity: enabled
+      kubernetes.podspec-tolerations: enabled
+      kubernetes.podspec-nodeselector: enabled
+    domain:
+      svc.cluster.local: ""
+    network:
+      ingress-class: kourier.ingress.networking.knative.dev
+    observability:
+      metrics-protocol: "prometheus"
+      request-metrics-protocol: "http/protobuf"
+      request-metrics-endpoint: "http://prometheus-operated.runai.svc.cluster.local:9090/api/v1/otlp/v1/metrics"
+  ingress:
+    kourier:
+      enabled: true
+      service-type: ClusterIP
+EOF
+
+# Run:ai's view of it
+kubectl -n runai get configmap runai-public -o yaml | grep -A30 'knative:'</code></pre>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>Where to read the code</h2>
+<ul class="src">
+<li><code>go-operator/internal/run/operands/knative/status.go</code><span>GetKnativeStatus: controller, feature flags, hpa, kourier, domain</span></li>
+<li><code>go-operator/internal/run/consts/knative_consts.go</code><span>which feature flags are required</span></li>
+<li><code>go-operator/internal/run/operands/knative/resources/service_monitors.go</code><span>ServiceMonitors for Knative's components</span></li>
+<li><code>runai-cluster/common/cluster-capabilities/checker/clusterCache.go</code><span>how the control plane reads the knative status</span></li>
+<li><code>control-plane/workloads/pkg/services_utils/inference.go</code><span>CheckKnativeAvailable and the 400 messages</span></li>
+<li><code>control-plane/workloads/pkg/services_crud/any_workload_submitter_inference.go</code><span>composes the Knative Service, submits it to workloads-manager</span></li>
+<li><code>runai-cluster/cluster/agent/pkg/handlers/workloads_v2_handler.go</code><span>pulls updates, wrapWithWorkloadRunner</span></li>
+<li><code>control-plane/workloads-and-policies/composer/composer_v2/inference_workloads</code><span>the Knative Service the composer builds</span></li>
+<li><code>go-operator/internal/run/operands/prometheus/resources/prometheuses.go</code><span>shouldEnableOTLPReceiver</span></li>
+<li><code>docs/installation-and-configuration/installation/install-using-helm/prerequisites-and-features.md</code><span>Standard Inference: install steps and full flag list</span></li>
+</ul>
+</div>
+</section>
+
+<footer class="band">
+<div class="wrap">Unofficial personal notes, not affiliated with or endorsed by NVIDIA. Drawn from the open-source <a href="https://github.com/dsx-ai-factory/run-ai">run-ai</a> repository. Behaviour is read from the code, not observed on a running cluster.</div>
+</footer>
+</body>
+</html>
